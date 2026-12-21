@@ -1,22 +1,378 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import Tabs from "../../components/Tabs.astro";
 import Icon from "../../components/Icon.astro";
 ---
 
-<Layout title="Rankings">
-  <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-    Rankings de demanda y velocidad
-  </h1>
-  <p
-    class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl"
-  >
-    Secciones que se llenan primero, las más rápidas y las de habilitación
-    tardía. Se implementa en la Fase 2 del desarrollo.
-  </p>
-  <div
-    class="p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
-  >
-    <Icon name="arrow-up-down" class="w-5 h-5" />
-    <span class="font-body text-body-sm">Próximamente</span>
+<Layout
+  title="Rankings"
+  description="Rankings de demanda y velocidad de llenado de secciones en CUCEI."
+>
+  <div class="flex flex-wrap items-end justify-between gap-gutter-lg">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        Rankings de demanda y velocidad
+      </h1>
+      <p
+        class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl"
+      >
+        Secciones ordenadas por hora de saturación o tiempo transcurrido desde su
+        habilitación (excluye cerradas y llenas desde inicio en velocidad).
+      </p>
+    </div>
   </div>
+
+  <!-- Tabs + Filtro por materia/profesor -->
+  <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+    <Tabs
+      label="Categorías de ranking"
+      items={[
+        { id: "primera", label: "Se llenan primero" },
+        { id: "rapida", label: "Más rápidas" },
+        { id: "tardia", label: "Habilitadas tarde" },
+      ]}
+    />
+    <div class="relative w-full sm:w-72">
+      <label for="ranking-filter" class="sr-only">Filtrar por materia o profesor</label>
+      <Icon
+        name="filter"
+        class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 top-2.5 pointer-events-none"
+      />
+      <input
+        id="ranking-filter"
+        type="search"
+        autocomplete="off"
+        placeholder="Filtrar por materia o profesor…"
+        class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+      />
+    </div>
+  </div>
+
+  <!-- Tabla densa ordenable -->
+  <div
+    class="hidden md:block w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-x-auto"
+  >
+    <table class="w-full text-left border-collapse" data-ranking-table>
+      <thead
+        class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant"
+      >
+        <tr data-ranking-head></tr>
+      </thead>
+      <tbody
+        data-ranking-body
+        class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+      >
+      </tbody>
+    </table>
+    <p
+      data-ranking-empty
+      class="hidden p-gutter-xl font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center"
+    >
+    </p>
+  </div>
+
+  <!-- Cards para móvil -->
+  <ul data-ranking-cards class="md:hidden flex flex-col gap-gutter-sm"></ul>
+  <p
+    data-ranking-empty-cards
+    class="md:hidden hidden p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center"
+  >
+  </p>
+
+  <p
+    data-ranking-status
+    class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+  >
+    Cargando rankings…
+  </p>
 </Layout>
+
+<script>
+  import { loadDataset, loadResumen } from "../../lib/data";
+  import { formatHora, formatMinutos } from "../../lib/format";
+  import { normalize } from "../../lib/text";
+  import { ESTADOS } from "../../lib/states";
+  import {
+    rowFromRankingEntry,
+    tardiasRows,
+    type RankingRow,
+  } from "../../lib/rankings";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+
+  type SortKey = "index" | "materia" | "seccion" | "profesor" | "hora" | "habilitada" | "minutos";
+  type TabId = "primera" | "rapida" | "tardia";
+
+  interface Column {
+    key: SortKey;
+    label: string;
+    align?: "right";
+  }
+
+  const COLUMNS: Record<TabId, Column[]> = {
+    primera: [
+      { key: "index", label: "#" },
+      { key: "materia", label: "Materia" },
+      { key: "seccion", label: "Sección · NRC" },
+      { key: "profesor", label: "Profesor" },
+      { key: "hora", label: "Hora de llenado", align: "right" },
+      { key: "minutos", label: "Minutos", align: "right" },
+    ],
+    rapida: [
+      { key: "index", label: "#" },
+      { key: "materia", label: "Materia" },
+      { key: "seccion", label: "Sección · NRC" },
+      { key: "profesor", label: "Profesor" },
+      { key: "hora", label: "Hora de llenado", align: "right" },
+      { key: "minutos", label: "Minutos", align: "right" },
+    ],
+    tardia: [
+      { key: "index", label: "#" },
+      { key: "materia", label: "Materia" },
+      { key: "seccion", label: "Sección · NRC" },
+      { key: "profesor", label: "Profesor" },
+      { key: "habilitada", label: "Habilitada", align: "right" },
+      { key: "hora", label: "Llenada", align: "right" },
+      { key: "minutos", label: "Minutos", align: "right" },
+    ],
+  };
+
+  const DEFAULT_SORT: Record<TabId, { key: SortKey; dir: "asc" | "desc" }> = {
+    primera: { key: "hora", dir: "asc" },
+    rapida: { key: "minutos", dir: "asc" },
+    tardia: { key: "habilitada", dir: "asc" },
+  };
+
+  let activeTab: TabId = "primera";
+  let rowsByTab: Partial<Record<TabId, RankingRow[]>> = {};
+  let sortKey: SortKey = "hora";
+  let sortDir: "asc" | "desc" = "asc";
+  let filterText = "";
+
+  function pad2(n: number): string {
+    return n.toString().padStart(2, "0");
+  }
+
+  function sortValue(row: RankingRow, key: SortKey, index: number): string | number | null {
+    switch (key) {
+      case "index":
+        return index;
+      case "materia":
+        return row.materia;
+      case "seccion":
+        return `${row.clave} ${row.seccion}`;
+      case "profesor":
+        return row.profesor ?? "\uffff";
+      case "hora":
+        return row.t_lleno;
+      case "habilitada":
+        // Compuesta: las de habilitación tardía primero, luego las llenas desde inicio.
+        return `${row.categoria === "tardia" ? "0" : "1"}${row.habilitada_desde ?? "\uffff"}`;
+      case "minutos":
+        // Sin minutos reales: llena desde inicio se ordena como null (al final).
+        return row.llena_desde_inicio ? null : row.minutos_hasta_llenar;
+    }
+  }
+
+  function sortedFiltered(rows: RankingRow[]): RankingRow[] {
+    const q = normalize(filterText);
+    const filtered = q
+      ? rows.filter((r) =>
+          [r.materia, r.clave, r.profesor ?? "", r.nrc, r.seccion].some((s) =>
+            normalize(s).includes(q),
+          ),
+        )
+      : rows;
+    const decorated = filtered.map((row, i) => ({ row, index: i }));
+    decorated.sort((a, b) => {
+      const va = sortValue(a.row, sortKey, a.index);
+      const vb = sortValue(b.row, sortKey, b.index);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      const cmp = typeof va === "number" && typeof vb === "number"
+        ? va - vb
+        : String(va).localeCompare(String(vb), "es");
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return decorated.map((d) => d.row);
+  }
+
+  function etiquetaLlenada(row: RankingRow): { text: string; className: string; title?: string } {
+    if (row.llena_desde_inicio) {
+      return {
+        text: "antes del inicio",
+        className: "text-light-on-surface-variant dark:text-dark-on-surface-variant",
+        title: "Llena antes del inicio de la captura",
+      };
+    }
+    if (row.t_lleno) {
+      return { text: formatHora(row.t_lleno), className: "text-light-error dark:text-dark-error" };
+    }
+    return {
+      text: "abierta",
+      className: "text-light-secondary dark:text-dark-secondary",
+    };
+  }
+
+  function render() {
+    const rows = rowsByTab[activeTab] ?? [];
+    const list = sortedFiltered(rows);
+    const columns = COLUMNS[activeTab];
+
+    const head = $<HTMLTableRowElement>("[data-ranking-head]");
+    if (head) {
+      head.innerHTML = columns
+        .map((c) => {
+          const selected = sortKey === c.key;
+          const arrow = selected ? (sortDir === "asc" ? " ↑" : " ↓") : "";
+          return `<th scope="col" aria-sort="${selected ? (sortDir === "asc" ? "ascending" : "descending") : "none"}"
+            data-sort-key="${c.key}"
+            class="px-gutter-md py-gutter-sm font-body text-label-sm ${c.align === "right" ? "text-right" : "text-left"} ${selected ? "text-light-primary dark:text-dark-primary cursor-pointer select-none" : "text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer select-none hover:text-light-on-surface dark:hover:text-dark-on-surface"}">
+            ${c.label}${arrow}
+          </th>`;
+        })
+        .join("");
+      head.querySelectorAll<HTMLTableCellElement>("[data-sort-key]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.sortKey as SortKey;
+          if (sortKey === key) sortDir = sortDir === "asc" ? "desc" : "asc";
+          else {
+            sortKey = key;
+            sortDir = "asc";
+          }
+          render();
+        });
+      });
+    }
+
+    const body = $<HTMLTableSectionElement>("[data-ranking-body]");
+    const empty = $<HTMLElement>("[data-ranking-empty]");
+    if (body) {
+      body.innerHTML = list
+        .map((row, i) => {
+          const llenada = etiquetaLlenada(row);
+          const badge =
+            activeTab === "tardia"
+              ? `<span class="inline-flex items-center px-gutter-xs py-0.5 rounded-sm ${row.llena_desde_inicio ? ESTADOS.llena_desde_inicio.chip : ESTADOS.habilitacion_tardia.chip} text-label-sm whitespace-nowrap">${row.llena_desde_inicio ? ESTADOS.llena_desde_inicio.label : ESTADOS.habilitacion_tardia.label}</span>`
+              : "";
+          return `<tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${pad2(i + 1)}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <a href="/materias/${row.clave}" class="hover:underline"><span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${row.clave}</span> ${row.materia}</a>
+              ${badge ? `<div class="mt-gutter-xs">${badge}</div>` : ""}
+            </td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+              <a href="/seccion/${row.nrc}" class="hover:underline">${row.seccion} · ${row.nrc}</a>
+            </td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">${row.profesor ?? "—"}</td>
+            ${
+              activeTab === "tardia"
+                ? `<td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap text-light-warning dark:text-dark-warning">${formatHora(row.habilitada_desde)}</td>`
+                : ""
+            }
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap ${llenada.className}" ${llenada.title ? `title="${llenada.title}"` : ""}>${llenada.text}</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap text-light-on-surface dark:text-dark-on-surface">${row.minutos_hasta_llenar != null && !row.llena_desde_inicio ? formatMinutos(row.minutos_hasta_llenar) : "—"}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    const msg = filterText && list.length === 0
+      ? `Sin resultados para «${filterText}»`
+      : "";
+    if (empty) {
+      empty.textContent = msg;
+      empty.classList.toggle("hidden", !msg);
+    }
+
+    const cards = $<HTMLElement>("[data-ranking-cards]");
+    const emptyCards = $<HTMLElement>("[data-ranking-empty-cards]");
+    if (cards) {
+      cards.innerHTML = list
+        .map((row, i) => {
+          const llenada = etiquetaLlenada(row);
+          const badge =
+            activeTab === "tardia"
+              ? `<span class="inline-flex items-center px-gutter-xs py-0.5 rounded-sm ${row.llena_desde_inicio ? ESTADOS.llena_desde_inicio.chip : ESTADOS.habilitacion_tardia.chip} text-label-sm">${row.llena_desde_inicio ? ESTADOS.llena_desde_inicio.label : ESTADOS.habilitacion_tardia.label}</span>`
+              : "";
+          return `<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <a href="/seccion/${row.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">#${pad2(i + 1)} · ${row.clave} · ${row.seccion}</a>
+              <span class="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">${row.minutos_hasta_llenar != null && !row.llena_desde_inicio ? formatMinutos(row.minutos_hasta_llenar) : "—"}</span>
+            </div>
+            <a href="/materias/${row.clave}" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:underline">${row.materia}</a>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${row.profesor ?? "—"}</span>
+              <span class="font-mono text-mono-sm tabular-nums ${llenada.className}">${llenada.text}</span>
+            </div>
+            ${badge}
+          </li>`;
+        })
+        .join("");
+    }
+    if (emptyCards) {
+      emptyCards.textContent = msg;
+      emptyCards.classList.toggle("hidden", !msg);
+    }
+  }
+
+  function setTab(tab: TabId) {
+    activeTab = tab;
+    sortKey = DEFAULT_SORT[tab].key;
+    sortDir = DEFAULT_SORT[tab].dir;
+    render();
+    if (!rowsByTab[tab]) void ensureRows(tab);
+  }
+
+  async function ensureRows(tab: TabId): Promise<RankingRow[]> {
+    if (rowsByTab[tab]) return rowsByTab[tab]!;
+    const resumen = await loadResumen();
+    let rows: RankingRow[];
+    if (tab === "primera") {
+      rows = resumen.rankings.primeras_llenas.map((e) => rowFromRankingEntry(e, "primera"));
+    } else if (tab === "rapida") {
+      rows = resumen.rankings.mas_rapidas.map((e) => rowFromRankingEntry(e, "rapida"));
+    } else {
+      const dataset = await loadDataset();
+      const tardias = tardiasRows(dataset.secciones);
+      const desdeInicio = resumen.rankings.llenas_desde_inicio.map((e) =>
+        rowFromRankingEntry(e, "llena_inicio"),
+      );
+      rows = [...tardias, ...desdeInicio];
+    }
+    rowsByTab[tab] = rows;
+    render();
+    return rows;
+  }
+
+  async function main() {
+    await ensureRows("primera");
+    const status = $<HTMLElement>("[data-ranking-status]");
+    if (status) status.classList.add("hidden");
+
+    document.querySelector("[data-tabs]")?.addEventListener("cuireg:tab", ((e: CustomEvent<string>) => {
+      if (e.detail === "primera" || e.detail === "rapida" || e.detail === "tardia") {
+        setTab(e.detail);
+      }
+    }) as EventListener);
+
+    const filter = $<HTMLInputElement>("#ranking-filter");
+    let timer: number | undefined;
+    filter?.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        filterText = filter!.value.trim();
+        render();
+      }, 150);
+    });
+
+    render();
+  }
+
+  main().catch((err) => {
+    console.error(err);
+    const status = $<HTMLElement>("[data-ranking-status]");
+    if (status) status.textContent = "No se pudieron cargar los rankings.";
+  });
+</script>

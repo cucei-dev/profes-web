@@ -1,0 +1,88 @@
+---
+interface Props {
+  items: { id: string; label: string }[];
+  label: string;
+  class?: string;
+}
+const { items, label, class: className = "" } = Astro.props;
+---
+
+<div data-tabs class={`inline-flex flex-wrap p-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low gap-gutter-xs ${className}`}>
+  <div role="tablist" aria-label={label} class="inline-flex flex-wrap gap-gutter-xs">
+    {
+      items.map((item, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${item.id}`}
+          aria-controls={`panel-${item.id}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          data-tab-id={item.id}
+          tabindex={i === 0 ? 0 : -1}
+          class:list={[
+            "px-gutter-md py-gutter-xs rounded-sm font-body text-label-lg transition-colors duration-state-change",
+            i === 0
+              ? "bg-light-surface-container-lowest text-light-primary border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-primary dark:border-dark-outline-variant"
+              : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface",
+          ]}
+        >
+          {item.label}
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  function wireTabs() {
+    document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+      if (root.dataset.tabsWired) return;
+      root.dataset.tabsWired = "1";
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[role='tab']"));
+
+      function select(tab: HTMLButtonElement) {
+        tabs.forEach((t) => {
+          const selected = t === tab;
+          t.setAttribute("aria-selected", String(selected));
+          t.tabIndex = selected ? 0 : -1;
+          t.classList.toggle(
+            "bg-light-surface-container-lowest",
+            selected,
+          );
+          t.classList.toggle("text-light-primary", selected);
+          t.classList.toggle("border", selected);
+          t.classList.toggle("border-light-outline-variant", selected);
+          t.classList.toggle("dark:bg-dark-surface-container", selected);
+          t.classList.toggle("dark:text-dark-primary", selected);
+          t.classList.toggle("dark:border-dark-outline-variant", selected);
+          t.classList.toggle("text-light-on-surface-variant", !selected);
+          t.classList.toggle("dark:text-dark-on-surface-variant", !selected);
+        });
+        root.dispatchEvent(
+          new CustomEvent("cuireg:tab", {
+            detail: tab.dataset.tabId,
+            bubbles: true,
+          }),
+        );
+      }
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => select(tab));
+        tab.addEventListener("keydown", (e) => {
+          let next: number | null = null;
+          if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+          else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = tabs.length - 1;
+          if (next != null) {
+            e.preventDefault();
+            select(tabs[next]);
+            tabs[next].focus();
+          }
+        });
+      });
+    });
+  }
+
+  wireTabs();
+</script>
