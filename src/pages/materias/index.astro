@@ -3,20 +3,388 @@ import Layout from "../../layouts/Layout.astro";
 import Icon from "../../components/Icon.astro";
 ---
 
-<Layout title="Explorador de materias">
-  <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-    Explorador de materias
-  </h1>
-  <p
-    class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl"
-  >
-    Buscador, filtros y grid de tarjetas con sparkline de ocupación. Se implementa
-    en la Fase 3 del desarrollo.
-  </p>
-  <div
-    class="p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
-  >
-    <Icon name="filter" class="w-5 h-5" />
-    <span class="font-body text-body-sm">Próximamente</span>
+<Layout
+  title="Explorador de materias"
+  description="Explorador de materias del CUCEI: disponibilidad de cupos, secciones llenas y ocupación."
+>
+  <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        Explorador de materias
+      </h1>
+      <p
+        class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        data-materias-subtitle
+      >
+        Cargando catálogo…
+      </p>
+    </div>
+    <span
+      class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      data-materias-range
+    >
+    </span>
   </div>
+
+  <!-- Buscador grande + filtros -->
+  <section
+    class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
+  >
+    <div class="relative flex items-center">
+      <label for="materias-search" class="sr-only">Filtrar materias por nombre o clave</label>
+      <Icon
+        name="search"
+        class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3.5 pointer-events-none"
+      />
+      <input
+        id="materias-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Escribe una clave (ej. I5802) o nombre de materia…"
+        class="w-full pl-11 pr-gutter-lg py-gutter-md rounded border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+      />
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar por disponibilidad" data-estado-filters>
+        <button type="button" data-estado="todas" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary font-body text-label-sm transition-colors duration-state-change">
+          Todas <span data-estado-count="todas" class="font-mono text-mono-sm tabular-nums"></span>
+        </button>
+        <button type="button" data-estado="con_cupos" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
+          Con cupos <span data-estado-count="con_cupos" class="font-mono text-mono-sm tabular-nums"></span>
+        </button>
+        <button type="button" data-estado="todas_llenas" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
+          Todas llenas <span data-estado-count="todas_llenas" class="font-mono text-mono-sm tabular-nums"></span>
+        </button>
+        <button type="button" data-estado="sin_habilitar" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
+          Sin habilitar <span data-estado-count="sin_habilitar" class="font-mono text-mono-sm tabular-nums"></span>
+        </button>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <label for="credit-filter" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Créditos:</label>
+        <select
+          id="credit-filter"
+          class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+        >
+          <option value="">Todos</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grid de tarjetas de materia -->
+  <section aria-label="Listado de materias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg" data-materias-grid>
+  </section>
+
+  <p
+    data-materias-empty
+    class="hidden p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center"
+  >
+  </p>
+
+  <!-- Paginación -->
+  <nav aria-label="Paginación" class="flex items-center justify-between pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" data-materias-pagination>
+    <button
+      type="button"
+      data-page-prev
+      disabled
+      class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm disabled:opacity-50 hover:enabled:bg-light-surface-container-low dark:hover:enabled:bg-dark-surface-container transition-colors duration-state-change"
+    >
+      Anterior
+    </button>
+    <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant" data-page-status>
+    </span>
+    <button
+      type="button"
+      data-page-next
+      class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-body text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container disabled:opacity-50 transition-colors duration-state-change"
+    >
+      Siguiente →
+    </button>
+  </nav>
 </Layout>
+
+<script>
+  import { loadDataset, loadResumen } from "../../lib/data";
+  import { normalize } from "../../lib/text";
+  import { sparklineSvg } from "../../lib/sparkline";
+  import { conteosEstado, ocupacionPromedio } from "../../lib/series";
+  import { ESTADOS } from "../../lib/states";
+  import type { Dataset, MateriaResumen } from "../../lib/types";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+
+  const PAGE_SIZE = 9;
+  type EstadoFilter = "todas" | "con_cupos" | "todas_llenas" | "sin_habilitar";
+
+  interface MateriaCard {
+    clave: string;
+    materia: string;
+    creditos: number;
+    secciones_count: number;
+    llenas: number;
+    habilitadas: number;
+    con_cupos: number;
+    sin_habilitar: number;
+    cerradas: number;
+    nrcs: string[];
+  }
+
+  let catalogo: MateriaCard[] = [];
+  let dataset: Dataset | null = null;
+  let estado: EstadoFilter = "todas";
+  let creditos: number | null = null;
+  let query = "";
+  let page = 0;
+
+  function toCard(m: MateriaResumen): MateriaCard {
+    return {
+      clave: m.clave,
+      materia: m.materia,
+      creditos: m.creditos,
+      secciones_count: m.secciones_count,
+      llenas: m.llenas,
+      habilitadas: m.habilitadas,
+      // Aproximación desde resumen; se refina con dataset (incluye cerradas).
+      con_cupos: m.habilitadas - m.llenas,
+      sin_habilitar: m.secciones_count - m.habilitadas,
+      cerradas: 0,
+      nrcs: m.secciones,
+    };
+  }
+
+  function refineWithDataset() {
+    if (!dataset) return;
+    const byClave = new Map<string, ReturnType<typeof conteosEstado>>();
+    for (const s of dataset.secciones) {
+      let c = byClave.get(s.clave);
+      if (!c) {
+        c = { con_cupos: 0, llenas: 0, sin_habilitar: 0, cerradas: 0 };
+        byClave.set(s.clave, c);
+      }
+      if (s.estado_final === "con_cupos") c.con_cupos += 1;
+      else if (s.estado_final === "llena") c.llenas += 1;
+      else if (s.estado_final === "no_habilitada") c.sin_habilitar += 1;
+      else if (s.estado_final === "cerrada") c.cerradas += 1;
+    }
+    for (const card of catalogo) {
+      const c = byClave.get(card.clave);
+      if (c) {
+        card.con_cupos = c.con_cupos;
+        card.llenas = c.llenas;
+        card.sin_habilitar = c.sin_habilitar;
+        card.cerradas = c.cerradas;
+      }
+    }
+  }
+
+  function filtered(): MateriaCard[] {
+    const q = normalize(query);
+    return catalogo.filter((m) => {
+      // Partición exhaustiva: con_cupos ∪ sin_cupos ∪ sin_habilitar.
+      if (estado === "con_cupos" && m.con_cupos === 0) return false;
+      if (
+        estado === "todas_llenas" &&
+        (m.con_cupos > 0 || m.sin_habilitar === m.secciones_count)
+      )
+        return false;
+      if (estado === "sin_habilitar" && m.sin_habilitar !== m.secciones_count) return false;
+      if (creditos != null && m.creditos !== creditos) return false;
+      if (q && !normalize(m.clave).includes(q) && !normalize(m.materia).includes(q)) return false;
+      return true;
+    });
+  }
+
+  function chipHtml(count: number, kind: "con_cupos" | "llenas" | "sin_habilitar" | "cerradas"): string {
+    if (count <= 0) return "";
+    const styles = {
+      con_cupos: ESTADOS.con_cupos.chip,
+      llenas: ESTADOS.llena.chip,
+      sin_habilitar: ESTADOS.sin_habilitar.chip,
+      cerradas: ESTADOS.cerrada.chip,
+    } as const;
+    const labels = {
+      con_cupos: "con cupos",
+      llenas: "llenas",
+      sin_habilitar: "sin habilitar",
+      cerradas: "cerradas",
+    } as const;
+    return `<span class="px-gutter-sm py-gutter-xs rounded-sm ${styles[kind]} font-body text-label-sm">${count} ${labels[kind]}</span>`;
+  }
+
+  function sparklineHtml(m: MateriaCard): string {
+    if (dataset) {
+      const values = ocupacionPromedio(dataset, m.nrcs);
+      const allNull = values.every((v) => v == null);
+      const cls = allNull
+        ? "text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        : "text-light-primary dark:text-dark-primary";
+      return `<span class="${cls}" title="${allNull ? "Sin habilitar" : `Ocupación promedio: ${(values[values.length - 1] ?? 0).toFixed(1)}%`}">${sparklineSvg(values)}</span>`;
+    }
+    return `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">${sparklineSvg([])}</span>`;
+  }
+
+  function render() {
+    const list = filtered();
+    const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    page = Math.max(0, Math.min(page, pages - 1));
+    const slice = list.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+
+    const grid = $<HTMLElement>("[data-materias-grid]");
+    const empty = $<HTMLElement>("[data-materias-empty]");
+    if (grid) {
+      grid.innerHTML = slice
+        .map(
+          (m) => `<a href="/materias/${m.clave}" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${m.clave} · ${m.creditos} cr.</span>
+              <h2 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">${m.materia}</h2>
+            </div>
+            <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${m.secciones_count} sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              ${chipHtml(m.con_cupos, "con_cupos")}
+              ${chipHtml(m.llenas, "llenas")}
+              ${chipHtml(m.sin_habilitar, "sin_habilitar")}
+              ${chipHtml(m.cerradas, "cerradas")}
+            </div>
+            ${sparklineHtml(m)}
+          </div>
+        </a>`,
+        )
+        .join("");
+    }
+
+    const msg =
+      list.length === 0
+        ? query
+          ? `Sin materias para «${query}»`
+          : "Sin materias para estos filtros"
+        : "";
+    if (empty) {
+      empty.textContent = msg;
+      empty.classList.toggle("hidden", !msg);
+    }
+
+    const range = $<HTMLElement>("[data-materias-range]");
+    if (range) {
+      const from = list.length === 0 ? 0 : page * PAGE_SIZE + 1;
+      const to = Math.min(list.length, (page + 1) * PAGE_SIZE);
+      range.textContent = `Mostrando ${from}–${to} de ${list.length.toLocaleString("es-MX")}`;
+    }
+
+    const status = $<HTMLElement>("[data-page-status]");
+    if (status) status.textContent = `Página ${page + 1} de ${pages}`;
+    const prev = $<HTMLButtonElement>("[data-page-prev]");
+    const next = $<HTMLButtonElement>("[data-page-next]");
+    if (prev) prev.disabled = page === 0;
+    if (next) next.disabled = page >= pages - 1;
+  }
+
+  function updateFilterCounts() {
+    const counts = {
+      todas: catalogo.length,
+      con_cupos: 0,
+      todas_llenas: 0,
+      sin_habilitar: 0,
+    };
+    for (const m of catalogo) {
+      if (m.con_cupos > 0) counts.con_cupos += 1;
+      else if (m.sin_habilitar === m.secciones_count) counts.sin_habilitar += 1;
+      else counts.todas_llenas += 1;
+    }
+    (Object.keys(counts) as Array<keyof typeof counts>).forEach((k) => {
+      const el = document.querySelector<HTMLElement>(`[data-estado-count="${k}"]`);
+      if (el) el.textContent = `(${counts[k].toLocaleString("es-MX")})`;
+    });
+  }
+
+  function setEstado(next: EstadoFilter) {
+    estado = next;
+    page = 0;
+    document.querySelectorAll<HTMLButtonElement>("[data-estado]").forEach((b) => {
+      const selected = b.dataset.estado === next;
+      b.setAttribute("aria-pressed", String(selected));
+      b.classList.toggle("border-light-primary", selected);
+      b.classList.toggle("bg-light-primary", selected);
+      b.classList.toggle("text-light-on-primary", selected);
+      b.classList.toggle("dark:border-dark-primary", selected);
+      b.classList.toggle("dark:bg-dark-primary", selected);
+      b.classList.toggle("dark:text-dark-on-primary", selected);
+      b.classList.toggle("border-light-outline-variant", !selected);
+      b.classList.toggle("bg-light-surface-container-lowest", !selected);
+      b.classList.toggle("text-light-on-surface", !selected);
+      b.classList.toggle("dark:border-dark-outline-variant", !selected);
+      b.classList.toggle("dark:bg-dark-surface-container", !selected);
+      b.classList.toggle("dark:text-dark-on-surface", !selected);
+    });
+    render();
+  }
+
+  async function main() {
+    const resumen = await loadResumen();
+    catalogo = Object.values(resumen.por_materia)
+      .map(toCard)
+      .sort((a, b) => a.clave.localeCompare(b.clave));
+
+    const subtitle = $<HTMLElement>("[data-materias-subtitle]");
+    if (subtitle) {
+      subtitle.textContent = `${catalogo.length.toLocaleString("es-MX")} materias registradas · Filtra por disponibilidad o créditos`;
+    }
+
+    // Opciones de créditos desde los datos.
+    const select = $<HTMLSelectElement>("#credit-filter");
+    if (select) {
+      const values = [...new Set(catalogo.map((m) => m.creditos))].sort((a, b) => a - b);
+      select.insertAdjacentHTML(
+        "beforeend",
+        values.map((v) => `<option value="${v}">${v} créditos</option>`).join(""),
+      );
+      select.addEventListener("change", () => {
+        creditos = select.value === "" ? null : Number(select.value);
+        page = 0;
+        render();
+      });
+    }
+
+    updateFilterCounts();
+    render();
+
+    document.querySelectorAll<HTMLButtonElement>("[data-estado]").forEach((b) => {
+      b.addEventListener("click", () => setEstado(b.dataset.estado as EstadoFilter));
+    });
+
+    const search = $<HTMLInputElement>("#materias-search");
+    let timer: number | undefined;
+    search?.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        query = search!.value.trim();
+        page = 0;
+        render();
+      }, 180);
+    });
+
+    $<HTMLButtonElement>("[data-page-prev]")?.addEventListener("click", () => {
+      page -= 1;
+      render();
+    });
+    $<HTMLButtonElement>("[data-page-next]")?.addEventListener("click", () => {
+      page += 1;
+      render();
+    });
+
+    // Sparklines + conteos exactos cuando llega el dataset.
+    dataset = await loadDataset();
+    refineWithDataset();
+    updateFilterCounts();
+    render();
+  }
+
+  main().catch((err) => {
+    console.error(err);
+    const subtitle = $<HTMLElement>("[data-materias-subtitle]");
+    if (subtitle) subtitle.textContent = "No se pudo cargar el catálogo de materias.";
+  });
+</script>
