@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CUCEI Registro — Explorador de Materias</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#005049',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#92400E',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#005049',
+        'dark-on-secondary-container': '#89F5E7',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['26px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'chart-scrub': '80ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'chart-scrub': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'chart-scrub': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest">
+      <div class="max-w-[1248px] mx-auto px-gutter-xl py-gutter-sm min-h-16 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="#dashboard" class="flex items-center gap-gutter-sm text-light-on-surface">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+              <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-headline text-headline-md">CUCEI Registro</span>
+          </a>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm tabular-nums">2026-B</span>
+        </div>
+        <div class="flex-1 min-w-[200px] max-w-md">
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true"></i>
+            <input type="search" aria-label="Buscar materia o clave" placeholder="Buscar materia o clave..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface">
+          </div>
+        </div>
+        <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="#dashboard" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant font-body text-label-lg">Dashboard</a>
+          <a href="#materias" class="px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container text-light-primary font-body text-label-lg">Materias</a>
+          <a href="#ranking" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant font-body text-label-lg">Rankings</a>
+          <a href="#acerca" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant font-body text-label-lg">Acerca</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1248px] w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+      <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Explorador de materias</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant">1,823 materias registradas · Filtra por disponibilidad o créditos</p>
+        </div>
+        <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">Mostrando 1–9 de 1,823</span>
+      </div>
+
+      <!-- Buscador grande + filtros -->
+      <section class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-5 h-5 text-light-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true"></i>
+          <input type="search" aria-label="Filtrar materias por nombre o clave" placeholder="Escribe una clave (ej. I7029) o nombre de materia..." class="w-full pl-11 pr-gutter-lg py-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus-visible:ring-2 focus-visible:ring-light-primary">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary font-body text-label-sm">Todas (1,823)</button>
+            <button type="button" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-sm">Con cupos (1,120)</button>
+            <button type="button" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-sm">Todas llenas (542)</button>
+            <button type="button" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-sm">Sin habilitar (161)</button>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <label for="credit-filter" class="font-body text-label-sm text-light-on-surface-variant">Créditos:</label>
+            <select id="credit-filter" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface">
+              <option>Todos</option>
+              <option>4 créditos</option>
+              <option>6 créditos</option>
+              <option>8 créditos</option>
+              <option>9+ créditos</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grid de tarjetas de materia -->
+      <section aria-label="Listado de materias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+        <a href="#materia-I7029" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I7029 · 8 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">ÁLGEBRA LINEAL</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">14 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">4 con cupos</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-body text-label-sm">9 llenas</span>
+            </div>
+            <svg class="w-20 h-7 text-light-primary shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><polyline points="2,24 14,20 28,13 44,8 60,5 78,4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></polyline></svg>
+          </div>
+        </a>
+
+        <a href="#materia-I5884" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I5884 · 8 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">ESTRUCTURAS DE DATOS</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">10 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-body text-label-sm">10 llenas</span>
+            </div>
+            <svg class="w-20 h-7 text-light-error shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><polyline points="2,22 12,8 24,3 78,3" stroke="currentColor" stroke-width="2" stroke-linecap="round"></polyline></svg>
+          </div>
+        </a>
+
+        <a href="#materia-I7031" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I7031 · 8 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">CÁLCULO DIFERENCIAL</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">18 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">7 con cupos</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container text-light-on-warning-container font-body text-label-sm">2 tardías</span>
+            </div>
+            <svg class="w-20 h-7 text-light-secondary shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><polyline points="2,25 18,22 36,18 56,14 78,10" stroke="currentColor" stroke-width="2" stroke-linecap="round"></polyline></svg>
+          </div>
+        </a>
+
+        <a href="#materia-I5890" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I5890 · 8 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">PROGRAMACIÓN ORIENTADA A OBJ.</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">12 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">3 con cupos</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-body text-label-sm">9 llenas</span>
+            </div>
+            <svg class="w-20 h-7 text-light-primary shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><polyline points="2,24 16,18 32,11 50,7 78,6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></polyline></svg>
+          </div>
+        </a>
+
+        <a href="#materia-I7042" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I7042 · 8 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">BASES DE DATOS</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">9 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">2 con cupos</span>
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-body text-label-sm">7 llenas</span>
+            </div>
+            <svg class="w-20 h-7 text-light-primary shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><polyline points="2,24 18,16 36,10 54,6 78,5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></polyline></svg>
+          </div>
+        </a>
+
+        <a href="#materia-I7099" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary">I7099 · 6 cr.</span>
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">SEMINARIO DE SOLUCIÓN DE PROB.</h2>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">4 sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              <span class="px-gutter-sm py-gutter-xs rounded-sm border border-dashed border-light-outline bg-light-surface-container-lowest text-light-on-surface-variant font-body text-label-sm">4 sin habilitar</span>
+            </div>
+            <svg class="w-20 h-7 text-light-on-surface-variant shrink-0" viewBox="0 0 80 28" fill="none" aria-hidden="true"><line x1="2" y1="24" x2="78" y2="24" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"></line></svg>
+          </div>
+        </a>
+      </section>
+
+      <!-- Paginación -->
+      <nav aria-label="Paginación" class="flex items-center justify-between pt-gutter-md border-t border-light-outline-variant">
+        <button type="button" disabled class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant text-light-on-surface-variant font-body text-label-sm opacity-50">Anterior</button>
+        <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">Página 1 de 203</span>
+        <button type="button" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-sm hover:bg-light-surface-container-low">Siguiente →</button>
+      </nav>
+    </main>
+
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-lowest">
+      <div class="max-w-[1248px] mx-auto px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-sm text-light-on-surface-variant">CUCEI Registro · Ciclo capturado <span class="font-mono text-mono-sm">2026-B</span> (46 capturas cada 30 min)</p>
+        <a href="#acerca" class="font-body text-body-sm text-light-primary hover:underline">Acerca de los datos</a>
+      </div>
+    </footer>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+
+
+</body></html>

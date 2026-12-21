@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CUCEI Registro — Dashboard Modo Oscuro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#005049',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#92400E',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#005049',
+        'dark-on-secondary-container': '#89F5E7',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['26px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'chart-scrub': '80ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'chart-scrub': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'chart-scrub': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Header fijo global -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+      <div class="max-w-[1248px] mx-auto px-gutter-xl py-gutter-sm min-h-16 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="#top" class="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center">
+              <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-headline text-headline-md">CUCEI Registro</span>
+          </a>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">2026-B</span>
+        </div>
+
+        <div class="flex-1 min-w-[200px] max-w-md">
+          <label for="global-search-dark" class="sr-only">Buscar materia o clave</label>
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true"></i>
+            <input id="global-search-dark" type="search" placeholder="Buscar materia o clave (ej. I7029, Álgebra)..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus-visible:ring-2 focus-visible:ring-dark-primary">
+          </div>
+        </div>
+
+        <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="#dashboard" class="px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-lg">Dashboard</a>
+          <a href="#materias" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-lg">Materias</a>
+          <a href="#ranking" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-lg">Rankings</a>
+          <a href="#acerca" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-lg">Acerca</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1248px] w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Panorama general del registro</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">46 capturas acumuladas · Ventana 07:30 a 22:00 (corte nocturno: 22:00)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-body text-label-sm">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5" aria-hidden="true"></i>Con cupos
+          </span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-body text-label-sm">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5" aria-hidden="true"></i>Llena
+          </span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm border border-dashed border-light-outline bg-light-surface-container-lowest text-light-on-surface-variant dark:border-dark-outline dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant font-body text-label-sm">
+            <i data-lucide="circle-dashed" class="w-3.5 h-3.5" aria-hidden="true"></i>Sin habilitar
+          </span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container font-body text-label-sm">
+            <i data-lucide="clock-alert" class="w-3.5 h-3.5" aria-hidden="true"></i>Habilitación tardía
+          </span>
+        </div>
+      </div>
+
+      <!-- 6 KPIs en modo oscuro -->
+      <section aria-label="Indicadores clave del registro" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">Secciones totales</h2>
+            <i data-lucide="layers" class="w-4 h-4 text-dark-primary" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-on-surface">5,284</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">1,823 mat.</span>
+          </div>
+        </article>
+
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">% que se llenaron</h2>
+            <i data-lucide="percent" class="w-4 h-4 text-dark-primary" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-on-surface">34.8%</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-error">+4.2% hoy</span>
+          </div>
+        </article>
+
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">Llenas al cierre</h2>
+            <i data-lucide="x-circle" class="w-4 h-4 text-dark-error" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-error">1,842</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">312 inicio</span>
+          </div>
+        </article>
+
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">Con cupos al cierre</h2>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-dark-secondary" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-secondary">2,914</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-secondary">55.1%</span>
+          </div>
+        </article>
+
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">Habilitación tardía</h2>
+            <i data-lucide="clock-alert" class="w-4 h-4 text-dark-warning" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-warning">186</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">3.5%</span>
+          </div>
+        </article>
+
+        <article class="p-gutter-lg rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-body text-label-sm text-dark-on-surface-variant">Nunca habilitadas</h2>
+            <i data-lucide="circle-dashed" class="w-4 h-4 text-dark-on-surface-variant" aria-hidden="true"></i>
+          </header>
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <p class="font-mono text-mono-lg tabular-nums text-dark-on-surface-variant">342</p>
+            <span class="font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">6.5%</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Histograma principal -->
+      <section class="p-gutter-xl rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col gap-gutter-lg">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-dark-on-surface">Histograma de llenados por hora</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">46 capturas acumuladas · Pico matutino a las 08:30 (312 secciones)</p>
+          </div>
+          <button type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-dark-primary bg-dark-primary text-dark-on-primary font-body text-label-sm">
+            <i data-lucide="clock-alert" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>+ Habilitaciones tardías</span>
+          </button>
+        </header>
+
+        <svg viewBox="0 0 1160 220" class="w-full h-56" role="img" aria-label="Histograma de llenados por hora en modo oscuro">
+          <g class="stroke-dark-outline-variant" stroke-width="1" stroke-dasharray="3 3">
+            <line x1="48" y1="20" x2="1140" y2="20"></line>
+            <line x1="48" y1="65" x2="1140" y2="65"></line>
+            <line x1="48" y1="110" x2="1140" y2="110"></line>
+            <line x1="48" y1="155" x2="1140" y2="155"></line>
+          </g>
+          <line x1="48" y1="190" x2="1140" y2="190" class="stroke-dark-outline-variant" stroke-width="1"></line>
+          <g class="fill-dark-on-surface-variant font-mono text-mono-sm" text-anchor="end">
+            <text x="40" y="24">320</text>
+            <text x="40" y="69">240</text>
+            <text x="40" y="114">160</text>
+            <text x="40" y="159">80</text>
+            <text x="40" y="194">0</text>
+          </g>
+          <g class="fill-dark-error">
+            <rect x="64" y="135" width="24" height="55" rx="2"></rect>
+            <rect x="108" y="88" width="24" height="102" rx="2"></rect>
+            <rect x="152" y="24" width="24" height="166" rx="2"></rect>
+            <rect x="196" y="42" width="24" height="148" rx="2"></rect>
+            <rect x="240" y="68" width="24" height="122" rx="2"></rect>
+            <rect x="284" y="96" width="24" height="94" rx="2"></rect>
+            <rect x="328" y="108" width="24" height="82" rx="2"></rect>
+            <rect x="372" y="122" width="24" height="68" rx="2"></rect>
+            <rect x="416" y="132" width="24" height="58" rx="2"></rect>
+            <rect x="460" y="140" width="24" height="50" rx="2"></rect>
+            <rect x="504" y="116" width="24" height="74" rx="2"></rect>
+            <rect x="548" y="128" width="24" height="62" rx="2"></rect>
+            <rect x="592" y="146" width="24" height="44" rx="2"></rect>
+            <rect x="636" y="152" width="24" height="38" rx="2"></rect>
+            <rect x="680" y="158" width="24" height="32" rx="2"></rect>
+            <rect x="724" y="164" width="24" height="26" rx="2"></rect>
+            <rect x="768" y="168" width="24" height="22" rx="2"></rect>
+            <rect x="812" y="172" width="24" height="18" rx="2"></rect>
+            <rect x="856" y="176" width="24" height="14" rx="2"></rect>
+            <rect x="900" y="178" width="24" height="12" rx="2"></rect>
+            <rect x="944" y="182" width="24" height="8" rx="2"></rect>
+            <rect x="988" y="184" width="24" height="6" rx="2"></rect>
+          </g>
+          <g class="fill-dark-warning">
+            <rect x="90" y="182" width="12" height="8" rx="1"></rect>
+            <rect x="134" y="174" width="12" height="16" rx="1"></rect>
+            <rect x="178" y="168" width="12" height="22" rx="1"></rect>
+            <rect x="222" y="158" width="12" height="32" rx="1"></rect>
+            <rect x="310" y="164" width="12" height="26" rx="1"></rect>
+            <rect x="398" y="170" width="12" height="20" rx="1"></rect>
+            <rect x="530" y="148" width="12" height="42" rx="1"></rect>
+            <rect x="618" y="166" width="12" height="24" rx="1"></rect>
+            <rect x="750" y="178" width="12" height="12" rx="1"></rect>
+          </g>
+          <g class="fill-dark-on-surface-variant font-mono text-mono-sm" text-anchor="middle">
+            <text x="76" y="210">07:30</text>
+            <text x="164" y="210">08:30</text>
+            <text x="296" y="210">10:00</text>
+            <text x="428" y="210">11:30</text>
+            <text x="560" y="210">13:00</text>
+            <text x="692" y="210">14:30</text>
+            <text x="824" y="210">16:00</text>
+            <text x="956" y="210">18:30</text>
+            <text x="1088" y="210">21:00</text>
+          </g>
+        </svg>
+
+        <!-- Slider de tiempo persistente -->
+        <div class="pt-gutter-md border-t border-dark-outline-variant flex items-center gap-gutter-lg">
+          <button type="button" aria-label="Reproducir evolución temporal" class="inline-flex items-center justify-center w-9 h-9 rounded border border-dark-outline-variant bg-dark-surface text-dark-primary shrink-0">
+            <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <div class="flex-1 flex flex-col gap-gutter-xs">
+            <input type="range" min="1" max="46" value="46" aria-label="Selector de captura temporal" class="w-full accent-dark-primary">
+            <div class="flex justify-between font-mono text-mono-sm tabular-nums text-dark-on-surface-variant">
+              <span>07:30</span>
+              <span>10:30</span>
+              <span>13:30</span>
+              <span>16:30</span>
+              <span>19:30</span>
+              <span class="text-dark-primary font-semibold">22:00 (Captura #46)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tablas lado a lado en modo oscuro -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-dark-on-surface">Se llenan primero</h2>
+          <div class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-low overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-dark-surface-container border-b border-dark-outline-variant">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant">Materia / Sec.</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant">Profesor</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant text-right">Hora</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-dark-outline-variant">
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I7029 · D03</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">MENDOZA LÓPEZ CARLOS</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">07:42</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I5884 · D01</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">RAMÍREZ ORTEGA SOFÍA</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">07:48</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I7031 · D04</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">GUTIÉRREZ NAVARRO LUIS</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">08:05</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I5890 · D02</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">VÁZQUEZ MORALES ANA</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">08:12</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-dark-on-surface">Más rápidas en llenarse</h2>
+          <div class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-low overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-dark-surface-container border-b border-dark-outline-variant">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant">Materia / Sec.</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant">Profesor</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-body text-label-sm text-dark-on-surface-variant text-right">Duración</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-dark-outline-variant">
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I7031 · D07</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">TORRES SALAZAR DIANA</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">11 min</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I7029 · D03</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">MENDOZA LÓPEZ CARLOS</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">14 min</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I5884 · D01</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">RAMÍREZ ORTEGA SOFÍA</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">18 min</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-dark-primary">I6014 · D02</td><td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-on-surface">PÉREZ GALINDO HÉCTOR</td><td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-right text-dark-error">21 min</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-dark-outline-variant bg-dark-surface-container-low">
+      <div class="max-w-[1248px] mx-auto px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-sm text-dark-on-surface-variant">CUCEI Registro · Ciclo capturado <span class="font-mono text-mono-sm">2026-B</span> (46 capturas cada 30 min)</p>
+        <a href="#acerca" class="font-body text-body-sm text-dark-primary hover:underline">Acerca de los datos</a>
+      </div>
+    </footer>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+
+
+</body></html>

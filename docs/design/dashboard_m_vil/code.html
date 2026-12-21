@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CUCEI Registro — Dashboard Móvil</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#005049',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#92400E',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#005049',
+        'dark-on-secondary-container': '#89F5E7',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['26px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'chart-scrub': '80ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'chart-scrub': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'chart-scrub': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Header móvil compacto -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+            <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface">CUCEI Registro</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm tabular-nums">18:30</span>
+          <button type="button" aria-label="Abrir menú" class="w-8 h-8 rounded border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface">
+            <i data-lucide="menu" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div class="relative flex items-center">
+        <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true"></i>
+        <input type="search" aria-label="Buscar materia o clave" placeholder="Buscar materia o clave..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant">
+      </div>
+    </header>
+
+    <!-- Contenido 1 columna móvil -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- KPIs compactos 2x3 -->
+      <section aria-label="Indicadores clave" class="grid grid-cols-2 gap-gutter-sm">
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">Secciones totales</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-on-surface">5,284</span>
+        </article>
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">% llenadas</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-error">34.8%</span>
+        </article>
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">Llenas al cierre</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-error">1,842</span>
+        </article>
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">Con cupos</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-secondary">2,914</span>
+        </article>
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">Hab. tardía</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-warning">186</span>
+        </article>
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">Sin habilitar</span>
+          <span class="font-mono text-mono-lg tabular-nums text-light-on-surface-variant">342</span>
+        </article>
+      </section>
+
+      <!-- Gráfica principal móvil con slider fijo al fondo del bloque -->
+      <section class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h1 class="font-headline text-headline-md text-light-on-surface">Llenados por hora</h1>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container text-light-on-warning-container font-body text-label-sm">+ Tardías</span>
+        </div>
+
+        <svg viewBox="0 0 320 140" class="w-full h-36" role="img" aria-label="Histograma móvil de llenados">
+          <line x1="28" y1="115" x2="310" y2="115" class="stroke-light-outline-variant" stroke-width="1"></line>
+          <g class="fill-light-on-surface-variant font-mono text-mono-sm" text-anchor="end">
+            <text x="24" y="20">320</text>
+            <text x="24" y="68">160</text>
+            <text x="24" y="118">0</text>
+          </g>
+          <g class="fill-light-error">
+            <rect x="36" y="82" width="14" height="33" rx="1"></rect>
+            <rect x="56" y="54" width="14" height="61" rx="1"></rect>
+            <rect x="76" y="16" width="14" height="99" rx="1"></rect>
+            <rect x="96" y="28" width="14" height="87" rx="1"></rect>
+            <rect x="116" y="46" width="14" height="69" rx="1"></rect>
+            <rect x="136" y="64" width="14" height="51" rx="1"></rect>
+            <rect x="156" y="72" width="14" height="43" rx="1"></rect>
+            <rect x="176" y="82" width="14" height="33" rx="1"></rect>
+            <rect x="196" y="76" width="14" height="39" rx="1"></rect>
+            <rect x="216" y="90" width="14" height="25" rx="1"></rect>
+            <rect x="236" y="98" width="14" height="17" rx="1"></rect>
+            <rect x="256" y="104" width="14" height="11" rx="1"></rect>
+            <rect x="276" y="108" width="14" height="7" rx="1"></rect>
+          </g>
+          <g class="fill-light-on-surface-variant font-mono text-mono-sm" text-anchor="middle">
+            <text x="43" y="132">07:30</text>
+            <text x="123" y="132">11:30</text>
+            <text x="203" y="132">15:30</text>
+            <text x="283" y="132">20:00</text>
+          </g>
+        </svg>
+
+        <!-- Slider fijo al fondo del bloque gráfico -->
+        <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Reproducir" class="w-8 h-8 rounded border border-light-outline-variant inline-flex items-center justify-center text-light-primary shrink-0">
+            <i data-lucide="play" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+          <input type="range" min="1" max="46" value="38" aria-label="Hora de captura" class="flex-1 accent-light-primary">
+          <span class="font-mono text-mono-sm tabular-nums text-light-primary">18:30</span>
+        </div>
+      </section>
+
+      <!-- Tablas convertidas a cards escaneables en móvil -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface">Se llenan primero</h2>
+          <a href="#ranking" class="font-body text-label-sm text-light-primary">Ver todas →</a>
+        </div>
+
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm tabular-nums text-light-primary">I7029 · D03 · ÁLGEBRA LINEAL</span>
+            <span class="font-body text-body-sm text-light-on-surface">MENDOZA LÓPEZ CARLOS</span>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-mono text-mono-sm tabular-nums shrink-0">07:42</span>
+        </article>
+
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm tabular-nums text-light-primary">I5884 · D01 · ESTRUCTURAS DE DATOS</span>
+            <span class="font-body text-body-sm text-light-on-surface">RAMÍREZ ORTEGA SOFÍA</span>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-mono text-mono-sm tabular-nums shrink-0">07:48</span>
+        </article>
+
+        <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm tabular-nums text-light-primary">I7031 · D04 · CÁLCULO DIFERENCIAL</span>
+            <span class="font-body text-body-sm text-light-on-surface">GUTIÉRREZ NAVARRO LUIS</span>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container font-mono text-mono-sm tabular-nums shrink-0">08:05</span>
+        </article>
+      </section>
+
+      <!-- Franja habilitaciones tardías -->
+      <section class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container text-light-on-warning-container font-body text-label-sm">186 tardías</span>
+          <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">I7031·D07</span>
+        </div>
+        <a href="#tardias" class="font-body text-label-sm text-light-primary">Explorar →</a>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg py-gutter-md flex items-center justify-between">
+      <span class="font-body text-body-sm text-light-on-surface-variant">Ciclo 2026-B · 46 capturas</span>
+      <a href="#acerca" class="font-body text-body-sm text-light-primary">Acerca</a>
+    </footer>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+
+
+</body></html>
