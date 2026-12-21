@@ -1,0 +1,32 @@
+---
+import Icon, { type IconName } from "./Icon.astro";
+import type { EstadoVisual } from "../lib/states";
+
+interface Props {
+  estado: EstadoVisual;
+  icon?: IconName;
+  class?: string;
+}
+const { estado, icon, class: className = "" } = Astro.props;
+const fallbackIcon: Record<string, IconName> = {
+  con_cupos: "check-circle",
+  llena: "x-circle",
+  sin_habilitar: "circle-dashed",
+  no_habilitada: "circle-dashed",
+  cerrada: "x-circle",
+  llena_desde_inicio: "x-circle",
+  habilitacion_tardia: "clock-alert",
+};
+const iconName = icon ?? fallbackIcon[estado.key] ?? "info";
+---
+
+<span
+  class:list={[
+    "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-body text-label-sm",
+    estado.chip,
+    className,
+  ]}
+>
+  <Icon name={iconName} class="w-3.5 h-3.5" />
+  {estado.label}
+</span>

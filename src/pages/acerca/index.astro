@@ -1,0 +1,61 @@
+---
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Acerca de los datos">
+  <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+    Acerca de los datos
+  </h1>
+  <div
+    class="prose prose-sm max-w-2xl flex flex-col gap-gutter-lg font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+  >
+    <section class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md">Qué monitorea</h2>
+      <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        CUCEI Registro sigue las capturas del sistema de registro de materias:
+        cupos, lugares disponibles y secciones a lo largo de la ventana de
+        inscripción del CUCEI / Red Universitaria.
+      </p>
+    </section>
+    <section class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md">Estados de una sección</h2>
+      <ul
+        class="flex flex-col gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-gutter-lg"
+      >
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Con cupos</strong>: hay
+          lugares disponibles.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Llena</strong>: la
+          sección tiene capacidad asignada y 0 lugares disponibles.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Sin habilitar</strong>:
+          la sección no tiene cupos asignados todavía (nunca se dibuja como 0% ocupado).
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Cerrada</strong>: la
+          sección fue habilitada y después se le retiraron los cupos.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Llena desde inicio</strong>:
+          ya venía llena en la primera captura; no compite en "más rápidas".
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Habilitación tardía</strong>:
+          los cupos se asignaron durante la ventana capturada.
+        </li>
+      </ul>
+    </section>
+    <section class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md">Cómo regenerar los datos</h2>
+      <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Los archivos <code class="font-mono text-mono-sm">public/data/dataset.json</code> y
+        <code class="font-mono text-mono-sm">public/data/resumen.json</code> se generan desde
+        <code class="font-mono text-mono-sm">tools/normalizar_cupos.py</code>. Reemplazar los JSON
+        actualiza todo el contenido de este sitio sin tocar código.
+      </p>
+    </section>
+  </div>
+</Layout>

@@ -1,0 +1,160 @@
+---
+import Icon from "./Icon.astro";
+
+const links = [
+  { href: "/", label: "Dashboard" },
+  { href: "/materias", label: "Materias" },
+  { href: "/ranking", label: "Rankings" },
+  { href: "/acerca", label: "Acerca" },
+];
+
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === "/" ? path === "/" : path.startsWith(href);
+---
+
+<header
+  class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low"
+>
+  <div
+    class="max-w-[1248px] mx-auto px-gutter-xl py-gutter-sm min-h-16 flex flex-wrap items-center justify-between gap-gutter-md"
+  >
+    <div class="flex items-center gap-gutter-md shrink-0">
+      <a
+        href="/"
+        class="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface"
+      >
+        <span
+          class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center"
+        >
+          <Icon name="activity" />
+        </span>
+        <span class="font-headline text-headline-md">CUCEI Registro</span>
+      </a>
+    </div>
+
+    <div class="flex-1 min-w-[200px] max-w-md" data-search-root>
+      <label for="global-search" class="sr-only">Buscar materia o clave</label>
+      <div class="relative flex items-center">
+        <Icon
+          name="search"
+          class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none"
+        />
+        <input
+          id="global-search"
+          type="search"
+          autocomplete="off"
+          placeholder="Buscar materia o clave (ej. I7029, Álgebra)…"
+          class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="global-search-list"
+          aria-autocomplete="list"
+        />
+        <ul
+          id="global-search-list"
+          class="hidden absolute top-full left-0 right-0 mt-gutter-xs max-h-72 overflow-y-auto rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low z-40 shadow-sm"
+          role="listbox"
+          aria-label="Sugerencias de materias"
+        >
+        </ul>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-gutter-xs">
+      <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-gutter-xs">
+        {
+          links.map((l) => (
+            <a
+              href={l.href}
+              aria-current={isActive(l.href) ? "page" : undefined}
+              class:list={[
+                "px-gutter-md py-gutter-sm rounded-sm font-body text-label-lg transition-colors duration-state-change",
+                isActive(l.href)
+                  ? "bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary"
+                  : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface",
+              ]}
+            >
+              {l.label}
+            </a>
+          ))
+        }
+      </nav>
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Cambiar modo oscuro"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+      >
+        <Icon name="sun" class="w-4 h-4 dark:hidden" />
+        <Icon name="moon" class="w-4 h-4 hidden dark:block" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { loadResumen } from "../lib/data";
+  import { normalize } from "../lib/text";
+
+  const root = document.querySelector<HTMLElement>("[data-search-root]");
+  const input = root?.querySelector<HTMLInputElement>("#global-search");
+  const list = root?.querySelector<HTMLUListElement>("#global-search-list");
+
+  if (input && list) {
+    type Item = { clave: string; materia: string; secciones_count: number };
+    let items: Item[] = [];
+    let timer: number | undefined;
+
+    loadResumen()
+      .then((r) => {
+        items = Object.values(r.por_materia).map((m) => ({
+          clave: m.clave,
+          materia: m.materia,
+          secciones_count: m.secciones_count,
+        }));
+      })
+      .catch(() => {});
+
+    function close() {
+      list!.classList.add("hidden");
+      input!.setAttribute("aria-expanded", "false");
+      list!.innerHTML = "";
+    }
+
+    function render(q: string) {
+      const nq = normalize(q);
+      if (!nq) return close();
+      const matches = items
+        .filter(
+          (m) =>
+            normalize(m.clave).includes(nq) || normalize(m.materia).includes(nq),
+        )
+        .slice(0, 12);
+      if (matches.length === 0) return close();
+      list!.innerHTML = matches
+        .map(
+          (m) => `<li role="option">
+            <a href="/materias/${m.clave}" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+              <span class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary">${m.clave}</span>
+              <span class="flex-1 truncate font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">${m.materia}</span>
+              <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${m.secciones_count} sec.</span>
+            </a></li>`,
+        )
+        .join("");
+      list!.classList.remove("hidden");
+      input!.setAttribute("aria-expanded", "true");
+    }
+
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => render(input!.value.trim()), 180);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") close();
+    });
+    document.addEventListener("click", (e) => {
+      if (root && !root.contains(e.target as Node)) close();
+    });
+  }
+</script>

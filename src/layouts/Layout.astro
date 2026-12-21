@@ -1,23 +1,76 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import "../styles/theme.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = "Monitoreo de cupos, demanda docente y avance temporal de registro en CUCEI / Red Universitaria.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Red+Hat+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>{title} · CUCEI Registro</title>
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem("theme");
+        const dark =
+          saved === "dark" ||
+          (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.classList.add("dark");
+      })();
+    </script>
+  </head>
+  <body
+    class="min-h-screen flex flex-col bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background antialiased"
+  >
+    <Header />
+    <main
+      class="flex-1 max-w-[1248px] w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl"
+    >
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      import { loadResumen } from "../lib/data";
+      import { formatFecha } from "../lib/format";
+
+      const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+      toggle?.addEventListener("click", () => {
+        const html = document.documentElement;
+        const next = html.classList.contains("dark") ? "light" : "dark";
+        html.classList.toggle("dark", next === "dark");
+        localStorage.setItem("theme", next);
+      });
+
+      loadResumen()
+        .then((r) => {
+          const ventana = document.querySelector<HTMLElement>("[data-ventana]");
+          const capturas = document.querySelector<HTMLElement>("[data-capturas]");
+          if (ventana && r.meta?.primera_captura) {
+            ventana.textContent = formatFecha(r.meta.primera_captura);
+          }
+          if (capturas && r.meta) capturas.textContent = String(r.meta.timestamps_count);
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

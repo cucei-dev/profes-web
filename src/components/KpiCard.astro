@@ -1,0 +1,66 @@
+---
+import Icon, { type IconName } from "./Icon.astro";
+
+interface Props {
+  label: string;
+  value: string;
+  note?: string;
+  icon?: IconName;
+  tone?: "default" | "error" | "secondary" | "warning" | "primary";
+  href?: string;
+}
+
+const {
+  label,
+  value,
+  note,
+  icon = "layers",
+  tone = "default",
+  href,
+} = Astro.props;
+
+const valueTone: Record<string, string> = {
+  default: "text-light-on-surface dark:text-dark-on-surface",
+  error: "text-light-error dark:text-dark-error",
+  secondary: "text-light-secondary dark:text-dark-secondary",
+  warning: "text-light-warning dark:text-dark-warning",
+  primary: "text-light-primary dark:text-dark-primary",
+};
+const iconTone: Record<string, string> = {
+  default: "text-light-primary dark:text-dark-primary",
+  error: "text-light-error dark:text-dark-error",
+  secondary: "text-light-secondary dark:text-dark-secondary",
+  warning: "text-light-warning dark:text-dark-warning",
+  primary: "text-light-primary dark:text-dark-primary",
+};
+const noteTone: Record<string, string> = {
+  default:
+    "text-light-on-surface-variant dark:text-dark-on-surface-variant",
+  error: "text-light-error dark:text-dark-error",
+  secondary: "text-light-secondary dark:text-dark-secondary",
+  warning: "text-light-warning dark:text-dark-warning",
+  primary: "text-light-primary dark:text-dark-primary",
+};
+
+const Tag = href ? "a" : "article";
+---
+
+<Tag
+  href={href}
+  class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+>
+  <header class="flex items-center justify-between gap-gutter-xs">
+    <h2 class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      {label}
+    </h2>
+    <Icon name={icon} class={`w-4 h-4 ${iconTone[tone]}`} />
+  </header>
+  <div class="flex items-baseline justify-between gap-gutter-xs">
+    <p class={`font-mono text-mono-lg tabular-nums ${valueTone[tone]}`} data-kpi-value>
+      {value}
+    </p>
+    <span class={`font-mono text-mono-sm tabular-nums ${noteTone[tone]}`} data-kpi-note>
+      {note ?? ""}
+    </span>
+  </div>
+</Tag>

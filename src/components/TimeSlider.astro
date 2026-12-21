@@ -1,0 +1,119 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  class?: string;
+  /** Marcas de referencia bajo el slider (índices sugeridos se generan en cliente). */
+  id?: string;
+}
+const { class: className = "", id = "time-slider" } = Astro.props;
+---
+
+<div class={`flex items-center gap-gutter-md ${className}`} data-time-slider>
+  <button
+    type="button"
+    data-time-play
+    aria-label="Reproducir evolución temporal"
+    class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface text-light-primary dark:border-dark-outline-variant dark:bg-dark-surface dark:text-dark-primary hover:bg-light-surface-container-low shrink-0 transition-colors duration-state-change"
+  >
+    <Icon name="play" class="w-4 h-4" data-time-play-icon />
+  </button>
+  <div class="flex-1 flex flex-col gap-gutter-xs">
+    <input
+      id={id}
+      data-time-range
+      type="range"
+      min="0"
+      max="0"
+      value="0"
+      aria-label="Selector de captura temporal"
+      class="w-full accent-light-primary dark:accent-dark-primary cursor-pointer"
+    />
+    <div
+      class="flex justify-between font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
+    >
+      <span data-time-tick="0">—</span>
+      <span data-time-tick="1">—</span>
+      <span data-time-tick="2">—</span>
+      <span data-time-current class="text-light-primary dark:text-dark-primary font-semibold"
+        >—</span
+      >
+      <span data-time-tick="3">—</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    getTimestamps,
+    isPlaying,
+    maxIndex,
+    onTimeChange,
+    setIndex,
+    togglePlay,
+    pause,
+  } from "../lib/client/time-state";
+  import { formatHora } from "../lib/format";
+
+  function bind() {
+    const root = document.querySelector<HTMLElement>("[data-time-slider]");
+    if (!root) return;
+    const range = root.querySelector<HTMLInputElement>("[data-time-range]");
+    const playBtn = root.querySelector<HTMLButtonElement>("[data-time-play]");
+    const currentEl = root.querySelector<HTMLElement>("[data-time-current]");
+    const ticks = Array.from(root.querySelectorAll<HTMLElement>("[data-time-tick]"));
+
+    function refreshLabels() {
+      const ts = getTimestamps();
+      if (ts.length === 0) return;
+      const positions = [0, Math.floor(ts.length / 3), Math.floor((2 * ts.length) / 3)];
+      ticks.forEach((el) => {
+        const kind = el.dataset.timeTick;
+        if (kind === "3") {
+          el.textContent = formatHora(ts[ts.length - 1]);
+        } else {
+          const idx = positions[Number(kind)] ?? 0;
+          el.textContent = formatHora(ts[Math.min(idx, ts.length - 1)]);
+        }
+      });
+    }
+
+    onTimeChange((idx) => {
+      const ts = getTimestamps();
+      if (range) {
+        range.max = String(maxIndex());
+        range.value = String(idx);
+      }
+      if (currentEl) {
+        currentEl.textContent =
+          ts.length > 0
+            ? `${formatHora(ts[idx])} (Captura #${idx + 1})`
+            : `Captura #${idx + 1}`;
+      }
+      if (playBtn) {
+        playBtn.setAttribute("aria-label", isPlaying() ? "Pausar" : "Reproducir evolución temporal");
+        playBtn.innerHTML = isPlaying()
+          ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M7 4h3v16H7zM14 4h3v16h-3z"></path></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 4l14 8-14 8V4z"></path></svg>';
+      }
+      refreshLabels();
+    });
+
+    range?.addEventListener("input", () => {
+      const next = Number(range.value);
+      pause();
+      setIndex(next);
+    });
+    playBtn?.addEventListener("click", () => togglePlay(400));
+
+    // Si el estado se inicializa después (dataset lazy), refrescar marcas.
+    window.addEventListener("cuireg:time-init", () => {
+      refreshLabels();
+    });
+
+    // Estado inicial vacío: nada que mostrar hasta que haya timestamps.
+    refreshLabels();
+  }
+
+  bind();
+</script>

@@ -1,11 +1,597 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from "../layouts/Layout.astro";
+import Chip from "../components/Chip.astro";
+import KpiCard from "../components/KpiCard.astro";
+import TimeSlider from "../components/TimeSlider.astro";
+import Icon from "../components/Icon.astro";
+import { ESTADOS } from "../lib/states";
 ---
 
-<Layout>
-	<Welcome />
+<Layout
+  title="Dashboard"
+  description="Panorama general del registro de materias en CUCEI: cupos, secciones llenas y evolución temporal."
+>
+  <!-- Encabezado compacto de estado de captura -->
+  <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+    <div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        Panorama general del registro
+      </h1>
+      <p
+        class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        data-dashboard-subtitle
+      >
+        Cargando datos de captura…
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <Chip estado={ESTADOS.con_cupos} />
+      <Chip estado={ESTADOS.llena} />
+      <Chip estado={ESTADOS.sin_habilitar} />
+      <Chip estado={ESTADOS.habilitacion_tardia} />
+    </div>
+  </div>
+
+  <!-- Fila de 6 KPIs -->
+  <section
+    aria-label="Indicadores clave del registro"
+    class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md"
+  >
+    <KpiCard
+      label="Secciones totales"
+      value="—"
+      icon="layers"
+      href="/materias"
+    />
+    <KpiCard label="% que se llenaron" value="—" icon="percent" tone="primary" />
+    <KpiCard label="Llenas al cierre" value="—" icon="x-circle" tone="error" />
+    <KpiCard
+      label="Con cupos al cierre"
+      value="—"
+      icon="check-circle"
+      tone="secondary"
+    />
+    <KpiCard
+      label="Habilitación tardía"
+      value="—"
+      icon="clock-alert"
+      tone="warning"
+    />
+    <KpiCard label="Nunca habilitadas" value="—" icon="circle-dashed" />
+  </section>
+
+  <!-- Gráfica principal: Histograma de llenados por hora -->
+  <section
+    class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Histograma de llenados por hora
+        </h2>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          data-histograma-subtitle
+        >
+          Secciones que alcanzaron 0 disponibles por hora
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button
+          type="button"
+          data-toggle-habilitaciones
+          aria-pressed="false"
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant dark:border-dark-outline-variant dark:text-dark-on-surface-variant font-body text-label-sm transition-colors duration-state-change data-[pressed=true]:border-light-primary data-[pressed=true]:bg-light-primary data-[pressed=true]:text-light-on-primary dark:data-[pressed=true]:border-dark-primary dark:data-[pressed=true]:bg-dark-primary dark:data-[pressed=true]:text-dark-on-primary"
+        >
+          <Icon name="clock" class="w-3.5 h-3.5" />
+          <span>+ Habilitaciones</span>
+        </button>
+        <button
+          type="button"
+          data-toggle-tardias
+          aria-pressed="false"
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant dark:border-dark-outline-variant dark:text-dark-on-surface-variant font-body text-label-sm transition-colors duration-state-change data-[pressed=true]:border-light-warning data-[pressed=true]:bg-light-warning data-[pressed=true]:text-light-on-warning dark:data-[pressed=true]:border-dark-warning dark:data-[pressed=true]:bg-dark-warning dark:data-[pressed=true]:text-dark-on-warning"
+        >
+          <Icon name="clock-alert" class="w-3.5 h-3.5" />
+          <span>+ Tardías</span>
+        </button>
+        <button
+          type="button"
+          data-toggle-histograma-table
+          aria-pressed="false"
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant dark:border-dark-outline-variant dark:text-dark-on-surface-variant font-body text-label-sm transition-colors duration-state-change hover:text-light-on-surface dark:hover:text-dark-on-surface"
+        >
+          <Icon name="table" class="w-3.5 h-3.5" />
+          <span>Ver tabla</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="chart-histograma" class="w-full h-56" role="img" aria-label="Histograma de secciones llenadas y habilitaciones por hora"></div>
+
+    <div data-histograma-table class="hidden overflow-x-auto">
+      <table class="w-full border-collapse font-body text-body-sm">
+        <thead>
+          <tr class="bg-light-surface-container dark:bg-dark-surface-container text-left">
+            <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Hora</th>
+            <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Llenados</th>
+            <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Habilitaciones</th>
+            <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Tardías</th>
+          </tr>
+        </thead>
+        <tbody data-histograma-table-body class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Heatmap temporal -->
+  <section
+    class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Mapa temporal de saturación <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-title-md">(Top secciones)</span>
+        </h2>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        >
+          Ocupación por captura de 30 min · El valor neutro punteado es <strong
+            class="font-body text-label-lg text-light-on-surface dark:text-dark-on-surface"
+            >Sin habilitar</strong
+          >, distinto de 0% ocupado
+        </p>
+      </div>
+    </header>
+
+    <div class="w-full overflow-x-auto">
+      <div
+        id="chart-heatmap"
+        class="w-full min-w-[720px] h-[480px]"
+        role="img"
+        aria-label="Mapa de calor de ocupación de secciones a lo largo del tiempo"
+      >
+        <p
+          class="flex items-center justify-center h-full font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          data-heatmap-placeholder
+        >
+          Cargando series temporales…
+        </p>
+      </div>
+    </div>
+
+    <TimeSlider class="pt-gutter-md" />
+  </section>
+
+  <!-- Dos tablas lado a lado -->
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+    <div class="flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Se llenan primero
+        </h2>
+        <a
+          href="/ranking"
+          class="font-body text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+          >Ver ranking completo →</a
+        >
+      </div>
+      <div
+        class="hidden md:block w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-hidden"
+      >
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-light-surface-container dark:bg-dark-surface-container">
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">#</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Sección</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Materia</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Llenado</th>
+            </tr>
+          </thead>
+          <tbody
+            data-rankings-table="primeras_llenas"
+            class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+          >
+          </tbody>
+        </table>
+      </div>
+      <ul
+        data-rankings-cards="primeras_llenas"
+        class="md:hidden flex flex-col gap-gutter-sm"
+      >
+      </ul>
+    </div>
+
+    <div class="flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Más rápidas en llenarse
+        </h2>
+        <a
+          href="/ranking"
+          class="font-body text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+          >Ver ranking completo →</a
+        >
+      </div>
+      <div
+        class="hidden md:block w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-hidden"
+      >
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-light-surface-container dark:bg-dark-surface-container">
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">#</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Sección</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Materia</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Minutos</th>
+            </tr>
+          </thead>
+          <tbody
+            data-rankings-table="mas_rapidas"
+            class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+          >
+          </tbody>
+        </table>
+      </div>
+      <ul
+        data-rankings-cards="mas_rapidas"
+        class="md:hidden flex flex-col gap-gutter-sm"
+      >
+      </ul>
+    </div>
+  </section>
+
+  <!-- Franja: habilitación tardía -->
+  <section
+    class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <Chip estado={ESTADOS.habilitacion_tardia} />
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Secciones que se habilitaron durante la ventana de captura
+        </p>
+      </div>
+      <span
+        class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        data-tardias-count
+      ></span>
+    </div>
+    <ul
+      data-tardias-list
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
+    >
+    </ul>
+  </section>
 </Layout>
+
+<script>
+  import { loadDataset, loadResumen } from "../lib/data";
+  import {
+    formatHora,
+    formatInt,
+    formatMinutos,
+    formatPct,
+    formatFecha,
+  } from "../lib/format";
+  import { onPaletteChange, readPalette } from "../lib/client/palette";
+  import {
+    initTimeState,
+    currentIndex,
+    onTimeChange,
+    setIndex,
+    pause,
+    getTimestamps,
+  } from "../lib/client/time-state";
+  import { renderHistograma, type HistogramaData } from "../lib/charts/histograma";
+  import {
+    buildHeatmapRows,
+    renderHeatmap,
+    setHeatmapTime,
+  } from "../lib/charts/heatmap";
+  import { disposeChart, type ECharts } from "../lib/charts/echarts";
+  import type { Dataset, RankingEntry, Resumen } from "../lib/types";
+
+  const $ = <T extends HTMLElement>(sel: string) =>
+    document.querySelector<T>(sel);
+
+  function kpiCards(): Record<string, HTMLElement> {
+    const labels: Record<string, string> = {
+      secciones: "Secciones totales",
+      pct: "% que se llenaron",
+      llenas: "Llenas al cierre",
+      con_cupos: "Con cupos al cierre",
+      tardia: "Habilitación tardía",
+      nunca: "Nunca habilitadas",
+    };
+    const map: Record<string, HTMLElement> = {};
+    document.querySelectorAll<HTMLElement>("[data-kpi-value]").forEach((el) => {
+      const label = el
+        .closest("article, a")
+        ?.querySelector("h2")
+        ?.textContent?.trim();
+      const key = Object.entries(labels).find(([, v]) => v === label)?.[0];
+      if (key) map[key] = el;
+    });
+    return map;
+  }
+
+  function renderRankingTable(kind: "primeras_llenas" | "mas_rapidas", entries: RankingEntry[]) {
+    const tbody = document.querySelector<HTMLTableSectionElement>(
+      `[data-rankings-table="${kind}"]`,
+    );
+    const cards = document.querySelector<HTMLUListElement>(
+      `[data-rankings-cards="${kind}"]`,
+    );
+    const top = entries.slice(0, 8);
+    const right = (e: RankingEntry) =>
+      kind === "primeras_llenas"
+        ? formatHora(e.t_lleno)
+        : formatMinutos(e.minutos_hasta_llenar);
+    const rightLabel = kind === "primeras_llenas" ? "Llenado" : "Minutos";
+
+    if (tbody) {
+      tbody.innerHTML = top
+        .map(
+          (e, i) => `<tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${i + 1}</td>
+          <td class="px-gutter-md py-gutter-sm">
+            <a href="/seccion/${e.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">${e.clave} · ${e.seccion}</a>
+            <div class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">NRC ${e.nrc}</div>
+          </td>
+          <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+            <a href="/materias/${e.clave}" class="hover:underline">${e.materia}</a>
+            <div class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate max-w-[180px]">${e.profesor ?? "—"}</div>
+          </td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface">${right(e)}</td>
+        </tr>`,
+        )
+        .join("");
+    }
+
+    if (cards) {
+      cards.innerHTML = top
+        .map(
+          (e, i) => `<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <a href="/seccion/${e.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">#${i + 1} · ${e.clave} · ${e.seccion}</a>
+              <span class="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">${right(e)}</span>
+            </div>
+            <a href="/materias/${e.clave}" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:underline">${e.materia}</a>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${e.profesor ?? "—"}</span>
+              <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${rightLabel}</span>
+            </div>
+          </li>`,
+        )
+        .join("");
+    }
+  }
+
+  function renderHistogramTable(data: HistogramaData) {
+    const body = document.querySelector<HTMLTableSectionElement>(
+      "[data-histograma-table-body]",
+    );
+    if (!body) return;
+    body.innerHTML = Array.from({ length: 24 }, (_, h) => {
+      const key = String(h).padStart(2, "0");
+      return `<tr>
+        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums">${key}:00</td>
+        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right">${data.llenados[key] ?? 0}</td>
+        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right">${data.habilitaciones[key] ?? 0}</td>
+        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right">${data.tardias[key] ?? 0}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  /** KPIs "al momento T" a partir de las series del dataset. */
+  function kpisAtT(dataset: Dataset, t: number) {
+    let presentes = 0;
+    let llenas = 0;
+    let conCupos = 0;
+    let llenadas = 0;
+    let tardias = 0;
+    let noHabilitadas = 0;
+    for (const s of dataset.secciones) {
+      if (s.primera_aparicion_idx > t) continue;
+      const serie = dataset.series[s.nrc];
+      if (!serie) continue;
+      // Último valor conocido en o antes de t (la sección puede no estar en la captura t).
+      let cupos: number | null = null;
+      let disp: number | null = null;
+      for (let i = t; i >= 0; i--) {
+        const c = serie.cupos[i];
+        if (c != null) {
+          cupos = c;
+          disp = serie.disponibles[i];
+          break;
+        }
+      }
+      if (cupos == null) continue;
+      presentes += 1;
+      if (cupos > 0 && disp === 0) llenas += 1;
+      else if (cupos > 0 && disp != null && disp > 0) conCupos += 1;
+      if (s.t_lleno_idx != null && s.t_lleno_idx <= t) llenadas += 1;
+      if (s.habilitacion_tardia && s.habilitada_desde_idx != null && s.habilitada_desde_idx <= t)
+        tardias += 1;
+      if (s.habilitada_desde_idx == null || s.habilitada_desde_idx > t) noHabilitadas += 1;
+    }
+    return {
+      secciones: presentes,
+      pct: presentes ? (llenadas / presentes) * 100 : 0,
+      llenas,
+      con_cupos: conCupos,
+      tardia: tardias,
+      nunca: noHabilitadas,
+    };
+  }
+
+  function applyKpis(
+    values: { secciones: number; pct: number; llenas: number; con_cupos: number; tardia: number; nunca: number },
+    finals?: { secciones: number; pct: number; llenas: number; con_cupos: number; tardia: number; nunca: number },
+  ) {
+    const map = kpiCards();
+    const set = (key: string, text: string, note?: string) => {
+      const el = map[key];
+      if (!el) return;
+      el.textContent = text;
+      const noteEl = el.parentElement?.querySelector<HTMLElement>("[data-kpi-note]");
+      if (noteEl) noteEl.textContent = note ?? "";
+    };
+    const fmt = {
+      secciones: (n: number) => formatInt(n),
+      pct: (n: number) => formatPct(n),
+      llenas: (n: number) => formatInt(n),
+      con_cupos: (n: number) => formatInt(n),
+      tardia: (n: number) => formatInt(n),
+      nunca: (n: number) => formatInt(n),
+    };
+    (Object.keys(fmt) as Array<keyof typeof fmt>).forEach((k) => {
+      const note = finals ? `final: ${fmt[k](finals[k])}` : undefined;
+      set(k, fmt[k](values[k]), note);
+    });
+  }
+
+  async function main() {
+    const resumen: Resumen = await loadResumen();
+
+    // Subtítulo
+    const subtitle = $<HTMLElement>("[data-dashboard-subtitle]");
+    if (subtitle && resumen.meta) {
+      const m = resumen.meta;
+      subtitle.textContent = `${formatInt(m.timestamps_count)} capturas acumuladas · Ventana ${formatFecha(m.primera_captura)} de ${formatHora(m.primera_captura)} a ${formatHora(m.ultima_captura)}`;
+    }
+
+    // KPIs finales
+    const g = resumen.globales;
+    applyKpis({
+      secciones: g.secciones,
+      pct: g.pct_llegaron_a_llenarse,
+      llenas: g.llenas,
+      con_cupos: g.con_cupos,
+      tardia: g.habilitacion_tardia,
+      nunca: g.no_habilitadas,
+    });
+
+    // Rankings
+    renderRankingTable("primeras_llenas", resumen.rankings.primeras_llenas);
+    renderRankingTable("mas_rapidas", resumen.rankings.mas_rapidas);
+
+    // Histograma
+    const histData: HistogramaData = {
+      llenados: resumen.histogramas.llenados_por_hora,
+      habilitaciones: resumen.histogramas.habilitaciones_por_hora,
+      tardias: resumen.histogramas.habilitaciones_tardias_por_hora,
+    };
+    renderHistogramTable(histData);
+
+    const histEl = $<HTMLElement>("#chart-histograma");
+    let histChart: ECharts | null = null;
+    let showHab = false;
+    let showTard = false;
+
+    function drawHistogram() {
+      if (!histEl) return;
+      disposeChart(histChart);
+      histChart = renderHistograma(histEl, histData, readPalette(), {
+        showHabilitaciones: showHab,
+        showTardias: showTard,
+        onHourClick: (hour) => {
+          const ts = getTimestamps();
+          if (ts.length === 0) return;
+          const idx = ts.findIndex((t) => Number(t.slice(11, 13)) === hour);
+          if (idx >= 0) {
+            pause();
+            setIndex(idx);
+          }
+        },
+      });
+    }
+
+    drawHistogram();
+    onPaletteChange(() => drawHistogram());
+
+    const btnHab = $<HTMLButtonElement>("[data-toggle-habilitaciones]");
+    const btnTard = $<HTMLButtonElement>("[data-toggle-tardias]");
+    btnHab?.addEventListener("click", () => {
+      showHab = !showHab;
+      btnHab.setAttribute("aria-pressed", String(showHab));
+      btnHab.dataset.pressed = String(showHab);
+      drawHistogram();
+    });
+    btnTard?.addEventListener("click", () => {
+      showTard = !showTard;
+      btnTard.setAttribute("aria-pressed", String(showTard));
+      btnTard.dataset.pressed = String(showTard);
+      drawHistogram();
+    });
+
+    const btnTable = $<HTMLButtonElement>("[data-toggle-histograma-table]");
+    const tableWrap = $<HTMLElement>("[data-histograma-table]");
+    btnTable?.addEventListener("click", () => {
+      const open = tableWrap?.classList.toggle("hidden") === false;
+      btnTable.setAttribute("aria-pressed", String(open));
+      btnTable.dataset.pressed = String(open);
+    });
+
+    // Dataset (lazy): heatmap, modo tiempo y franja de tardías
+    const dataset = await loadDataset();
+
+    // Heatmap: top 12 por hora de llenado
+    const rows = buildHeatmapRows(dataset.secciones, 12);
+    const heatEl = $<HTMLElement>("#chart-heatmap");
+    heatEl?.querySelector("[data-heatmap-placeholder]")?.remove();
+    let heatChart: ECharts | null = null;
+
+    function drawHeatmap() {
+      if (!heatEl) return;
+      disposeChart(heatChart);
+      heatChart = renderHeatmap(heatEl, rows, dataset, readPalette(), {
+        onCellClick: (nrc) => {
+          window.location.href = `/seccion/${nrc}`;
+        },
+      });
+      setHeatmapTime(heatChart, currentIndex());
+    }
+
+    drawHeatmap();
+    onPaletteChange(() => drawHeatmap());
+
+    initTimeState(dataset.timestamps);
+    onTimeChange((idx) => {
+      if (heatChart) setHeatmapTime(heatChart, idx);
+      const finals = {
+        secciones: resumen.globales.secciones,
+        pct: resumen.globales.pct_llegaron_a_llenarse,
+        llenas: resumen.globales.llenas,
+        con_cupos: resumen.globales.con_cupos,
+        tardia: resumen.globales.habilitacion_tardia,
+        nunca: resumen.globales.no_habilitadas,
+      };
+      applyKpis(kpisAtT(dataset, idx), idx < dataset.timestamps.length - 1 ? finals : undefined);
+    });
+
+    // Franja de habilitación tardía
+    const tardias = dataset.secciones.filter((s) => s.habilitacion_tardia);
+    const countEl = $<HTMLElement>("[data-tardias-count]");
+    if (countEl) countEl.textContent = `${tardias.length} secciones`;
+    const listEl = $<HTMLElement>("[data-tardias-list]");
+    if (listEl) {
+      listEl.innerHTML = tardias
+        .slice(0, 8)
+        .map(
+          (s) => `<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface flex flex-col gap-gutter-xs">
+            <a href="/seccion/${s.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">${s.clave} · ${s.seccion}</a>
+            <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">${s.materia}</span>
+            <span class="font-mono text-mono-sm tabular-nums text-light-warning dark:text-dark-warning">habilitada ${formatHora(s.habilitada_desde)}</span>
+          </li>`,
+        )
+        .join("");
+    }
+  }
+
+  main().catch((err) => {
+    console.error(err);
+    const subtitle = $<HTMLElement>("[data-dashboard-subtitle]");
+    if (subtitle) subtitle.textContent = "No se pudieron cargar los datos.";
+  });
+</script>
