@@ -3,6 +3,8 @@ import type { EstadoFinal, EstadoSnapshot } from "./types";
 export interface EstadoVisual {
   key: EstadoSnapshot | EstadoFinal | "llena_desde_inicio" | "habilitacion_tardia";
   label: string;
+  /** Glosa corta para tooltips: explica la jerga del sistema de registro. */
+  title: string;
   /** Clases Tailwind del chip: fondo + texto + borde (light/dark). */
   chip: string;
   /** Color de la serie en gráficas (hex). */
@@ -15,18 +17,21 @@ export const ESTADOS: Record<EstadoVisual["key"], EstadoVisual> = {
   con_cupos: {
     key: "con_cupos",
     label: "Con cupos",
+    title: "La sección tiene lugares disponibles para inscribirse.",
     chip: "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container",
     chart: "#006A61",
   },
   llena: {
     key: "llena",
     label: "Llena",
+    title: "La sección tiene capacidad asignada y 0 lugares disponibles.",
     chip: "bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container",
     chart: "#BA1A1A",
   },
   sin_habilitar: {
     key: "sin_habilitar",
     label: "Sin habilitar",
+    title: "La sección no tiene cupos asignados todavía (es distinto de 0% ocupado).",
     chip: "border border-dashed border-light-outline text-light-on-surface-variant dark:border-dark-outline dark:text-dark-on-surface-variant",
     chart: "#747686",
     dashed: true,
@@ -34,6 +39,7 @@ export const ESTADOS: Record<EstadoVisual["key"], EstadoVisual> = {
   no_habilitada: {
     key: "no_habilitada",
     label: "Sin habilitar",
+    title: "La sección no tiene cupos asignados todavía (es distinto de 0% ocupado).",
     chip: "border border-dashed border-light-outline text-light-on-surface-variant dark:border-dark-outline dark:text-dark-on-surface-variant",
     chart: "#747686",
     dashed: true,
@@ -41,12 +47,14 @@ export const ESTADOS: Record<EstadoVisual["key"], EstadoVisual> = {
   cerrada: {
     key: "cerrada",
     label: "Cerrada",
+    title: "La sección fue habilitada y después se le retiraron los cupos.",
     chip: "bg-light-surface-variant text-light-on-surface-variant dark:bg-dark-surface-variant dark:text-dark-on-surface-variant",
     chart: "#434655",
   },
   llena_desde_inicio: {
     key: "llena_desde_inicio",
     label: "Llena desde inicio",
+    title: "Ya venía llena en la primera captura: se llenó antes de iniciar el monitoreo.",
     chip: "border border-light-outline text-light-on-surface-variant dark:border-dark-outline dark:text-dark-on-surface-variant",
     chart: "#BA1A1A",
     dashed: true,
@@ -54,6 +62,7 @@ export const ESTADOS: Record<EstadoVisual["key"], EstadoVisual> = {
   habilitacion_tardia: {
     key: "habilitacion_tardia",
     label: "Habilitación tardía",
+    title: "Los cupos se asignaron durante la ventana capturada: la sección se vio sin habilitar y después se abrió.",
     chip: "bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container",
     chart: "#92400E",
   },

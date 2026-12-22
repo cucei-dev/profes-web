@@ -5,23 +5,82 @@ import KpiCard from "../components/KpiCard.astro";
 import TimeSlider from "../components/TimeSlider.astro";
 import Icon from "../components/Icon.astro";
 import { ESTADOS } from "../lib/states";
+import {
+  formatFecha,
+  formatHora,
+  formatInt,
+  formatMinutos,
+  formatPct,
+} from "../lib/format";
+import { loadDatasetSync, loadResumenSync } from "../lib/server/sources";
+import {
+  DEFAULT_SITE_URL,
+  SITE_NAME,
+  absUrl,
+  itemList,
+} from "../lib/seo";
+import type { RankingEntry } from "../lib/types";
+
+const resumen = loadResumenSync();
+const dataset = loadDatasetSync();
+const g = resumen.globales;
+const meta = resumen.meta;
+
+const subtitle = `${formatInt(meta.timestamps_count)} capturas acumuladas · Ventana ${formatFecha(meta.primera_captura)} de ${formatHora(meta.primera_captura)} a ${formatHora(meta.ultima_captura)}`;
+
+const site = Astro.site ?? new URL(DEFAULT_SITE_URL);
+const canonical = absUrl("/", site);
+
+const title = `${SITE_NAME} — Cupos, demanda y registro de materias`;
+const description = `${SITE_NAME}: datos del registro de materias del CUCEI / Red Universitaria. Consulta cupos, secciones llenas, velocidad de llenado y demanda por profesor.`;
+
+function rankingRows(entries: RankingEntry[], kind: "primeras_llenas" | "mas_rapidas") {
+  return entries.slice(0, 8).map((e, i) => ({
+    ...e,
+    pos: i + 1,
+    right: kind === "primeras_llenas" ? formatHora(e.t_lleno) : formatMinutos(e.minutos_hasta_llenar),
+    rightLabel: kind === "primeras_llenas" ? "Hora de llenado" : "Minutos en llenarse",
+  }));
+}
+
+const rowsPrimeras = rankingRows(resumen.rankings.primeras_llenas, "primeras_llenas");
+const rowsRapidas = rankingRows(resumen.rankings.mas_rapidas, "mas_rapidas");
+const tardias = dataset.secciones.filter((s) => s.habilitacion_tardia).slice(0, 8);
+const tardiasCount = dataset.secciones.filter((s) => s.habilitacion_tardia).length;
+
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${canonical}#collection`,
+    name: title,
+    url: canonical,
+    inLanguage: "es-MX",
+    description,
+    isPartOf: { "@id": `${absUrl("/", site)}#website` },
+    mainEntity: itemList(
+      "Secciones del registro CUCEI que se llenaron primero",
+      resumen.rankings.primeras_llenas.slice(0, 10).map((e) => ({
+        url: `/seccion/${e.nrc}`,
+        name: `${e.materia} — Sección ${e.seccion} (NRC ${e.nrc})`,
+      })),
+      site,
+    ),
+  },
+];
 ---
 
-<Layout
-  title="Dashboard"
-  description="Panorama general del registro de materias en CUCEI: cupos, secciones llenas y evolución temporal."
->
+<Layout title={title} description={description} jsonLd={jsonLd}>
   <!-- Encabezado compacto de estado de captura -->
   <div class="flex flex-wrap items-center justify-between gap-gutter-md">
     <div>
       <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-        Panorama general del registro
+        Panorama general del registro de materias en CUCEI
       </h1>
       <p
         class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
         data-dashboard-subtitle
       >
-        Cargando datos de captura…
+        {subtitle}
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-gutter-sm">
@@ -39,25 +98,37 @@ import { ESTADOS } from "../lib/states";
   >
     <KpiCard
       label="Secciones totales"
-      value="—"
+      value={formatInt(g.secciones)}
       icon="layers"
       href="/materias"
     />
-    <KpiCard label="% que se llenaron" value="—" icon="percent" tone="primary" />
-    <KpiCard label="Llenas al cierre" value="—" icon="x-circle" tone="error" />
+    <KpiCard
+      label="% que se llenaron"
+      value={formatPct(g.pct_llegaron_a_llenarse)}
+      icon="percent"
+      tone="primary"
+      title="Porcentaje de secciones que alcanzaron 0 lugares disponibles en algún momento de la ventana capturada."
+    />
+    <KpiCard label="Llenas al cierre" value={formatInt(g.llenas)} icon="x-circle" tone="error" />
     <KpiCard
       label="Con cupos al cierre"
-      value="—"
+      value={formatInt(g.con_cupos)}
       icon="check-circle"
       tone="secondary"
     />
     <KpiCard
       label="Habilitación tardía"
-      value="—"
+      value={formatInt(g.habilitacion_tardia)}
       icon="clock-alert"
       tone="warning"
+      title="Secciones que recibieron sus cupos durante la ventana capturada (se vieron “sin habilitar” y después se abrieron)."
     />
-    <KpiCard label="Nunca habilitadas" value="—" icon="circle-dashed" />
+    <KpiCard
+      label="Nunca habilitadas"
+      value={formatInt(g.no_habilitadas)}
+      icon="circle-dashed"
+      title="Secciones que no recibieron cupos asignados en toda la ventana capturada."
+    />
   </section>
 
   <!-- Gráfica principal: Histograma de llenados por hora -->
@@ -185,13 +256,42 @@ import { ESTADOS } from "../lib/states";
               <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">#</th>
               <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Sección</th>
               <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">Materia</th>
-              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Llenado</th>
+              <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Hora de llenado</th>
             </tr>
           </thead>
           <tbody
             data-rankings-table="primeras_llenas"
             class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
           >
+            {
+              rowsPrimeras.map((e) => (
+                <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {e.pos}
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <a
+                      href={`/seccion/${e.nrc}`}
+                      class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      {e.clave} · {e.seccion}
+                    </a>
+                    <div class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      NRC {e.nrc}
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                    <a href={`/materias/${e.clave}`} class="hover:underline">{e.materia}</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate max-w-[180px]">
+                      {e.profesor ?? "—"}
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface">
+                    {e.right}
+                  </td>
+                </tr>
+              ))
+            }
           </tbody>
         </table>
       </div>
@@ -199,6 +299,37 @@ import { ESTADOS } from "../lib/states";
         data-rankings-cards="primeras_llenas"
         class="md:hidden flex flex-col gap-gutter-sm"
       >
+        {
+          rowsPrimeras.map((e) => (
+            <li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <a
+                  href={`/seccion/${e.nrc}`}
+                  class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+                >
+                  #{e.pos} · {e.clave} · {e.seccion}
+                </a>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {e.right}
+                </span>
+              </div>
+              <a
+                href={`/materias/${e.clave}`}
+                class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:underline"
+              >
+                {e.materia}
+              </a>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  {e.profesor ?? "—"}
+                </span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {e.rightLabel}
+                </span>
+              </div>
+            </li>
+          ))
+        }
       </ul>
     </div>
 
@@ -229,6 +360,35 @@ import { ESTADOS } from "../lib/states";
             data-rankings-table="mas_rapidas"
             class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
           >
+            {
+              rowsRapidas.map((e) => (
+                <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {e.pos}
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <a
+                      href={`/seccion/${e.nrc}`}
+                      class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      {e.clave} · {e.seccion}
+                    </a>
+                    <div class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      NRC {e.nrc}
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                    <a href={`/materias/${e.clave}`} class="hover:underline">{e.materia}</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate max-w-[180px]">
+                      {e.profesor ?? "—"}
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface">
+                    {e.right}
+                  </td>
+                </tr>
+              ))
+            }
           </tbody>
         </table>
       </div>
@@ -236,6 +396,37 @@ import { ESTADOS } from "../lib/states";
         data-rankings-cards="mas_rapidas"
         class="md:hidden flex flex-col gap-gutter-sm"
       >
+        {
+          rowsRapidas.map((e) => (
+            <li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <a
+                  href={`/seccion/${e.nrc}`}
+                  class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+                >
+                  #{e.pos} · {e.clave} · {e.seccion}
+                </a>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {e.right}
+                </span>
+              </div>
+              <a
+                href={`/materias/${e.clave}`}
+                class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:underline"
+              >
+                {e.materia}
+              </a>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  {e.profesor ?? "—"}
+                </span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {e.rightLabel}
+                </span>
+              </div>
+            </li>
+          ))
+        }
       </ul>
     </div>
   </section>
@@ -254,12 +445,32 @@ import { ESTADOS } from "../lib/states";
       <span
         class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
         data-tardias-count
-      ></span>
+      >
+        {tardiasCount} secciones
+      </span>
     </div>
     <ul
       data-tardias-list
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"
     >
+      {
+        tardias.map((s) => (
+          <li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface flex flex-col gap-gutter-xs">
+            <a
+              href={`/seccion/${s.nrc}`}
+              class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+            >
+              {s.clave} · {s.seccion}
+            </a>
+            <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+              {s.materia}
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums text-light-warning dark:text-dark-warning">
+              habilitada {formatHora(s.habilitada_desde)}
+            </span>
+          </li>
+        ))
+      }
     </ul>
   </section>
 </Layout>

@@ -1,11 +1,11 @@
 ---
-name: "CUCEI Registro"
+name: "Profesores CUCEI"
 description: "Sistema de diseño técnico y de alta densidad para monitoreo de cupos, demanda docente y avance temporal de registro en CUCEI / Red Universitaria."
 ---
 
 ## Overview
 
-**CUCEI Registro** es una plataforma de telemetría académica diseñada para estudiantes del CUCEI y la Red Universitaria de Guadalajara. Su personalidad es **informativa, precisa y confiable**: prioriza la legibilidad inmediata de datos densos sobre cualquier adorno visual.
+**Profesores CUCEI** es una plataforma de telemetría académica diseñada para estudiantes del CUCEI y la Red Universitaria de Guadalajara. Su personalidad es **informativa, precisa y confiable**: prioriza la legibilidad inmediata de datos densos sobre cualquier adorno visual.
 
 El estilo visual sigue una dirección **Arquitectónica Nítida (Crisp Architectural)**: superficies neutras limpias, bordes finos de 1px para estructurar tablas y tarjetas sin sombras pesadas, cifras tabulares monoespaciadas y un sistema estricto de estados semánticos donde el color comunica únicamente disponibilidad, saturación, habilitación tardía o inhabilitación.
 

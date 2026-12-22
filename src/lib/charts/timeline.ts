@@ -42,8 +42,16 @@ export function buildTimelineOption(
   const maxCupos = Math.max(1, ...serie.cupos.filter((c): c is number => c != null));
 
   const marks: Array<Record<string, unknown>> = [];
-  if (seccion.habilitada_desde_idx != null) {
+  const pushMark = (m: Record<string, unknown>) => {
+    // Alterna arriba/abajo: evita que eventos cercanos (habilitación y llenado
+    // en la misma hora) apilen sus etiquetas.
     marks.push({
+      ...m,
+      label: { position: marks.length % 2 === 0 ? ("top" as const) : ("bottom" as const) },
+    });
+  };
+  if (seccion.habilitada_desde_idx != null) {
+    pushMark({
       name: "habilitación",
       coord: [seccion.habilitada_desde_idx, values[seccion.habilitada_desde_idx] ?? 0],
       value: `habilitada ${formatHora(seccion.habilitada_desde)}`,
@@ -51,7 +59,7 @@ export function buildTimelineOption(
     });
   }
   if (seccion.t_lleno_idx != null && !seccion.llena_desde_inicio) {
-    marks.push({
+    pushMark({
       name: "llenado",
       coord: [seccion.t_lleno_idx, 0],
       value: `se llenó ${formatHora(seccion.t_lleno)}`,
@@ -59,7 +67,7 @@ export function buildTimelineOption(
     });
   }
   for (const b of bajas) {
-    marks.push({
+    pushMark({
       name: "bajas",
       coord: [b.idx, values[b.idx] ?? 0],
       value: `${b.cantidad} ${b.cantidad === 1 ? "baja" : "bajas"}`,
@@ -70,7 +78,8 @@ export function buildTimelineOption(
   return {
     backgroundColor: "transparent",
     animationDuration: 120,
-    grid: { left: 44, right: 24, top: 28, bottom: 40 },
+    // left amplio: las etiquetas de eventos al inicio no se recortan.
+    grid: { left: 64, right: 24, top: 28, bottom: 40 },
     tooltip: {
       trigger: "axis" as const,
       backgroundColor: palette.surfaceContainerLowest,
@@ -137,7 +146,7 @@ export function buildTimelineOption(
               data: marks,
               label: {
                 show: true,
-                position: "top" as const,
+                distance: 10,
                 formatter: (p: { data?: { value?: string } }) => p.data?.value ?? "",
                 fontSize: 10,
                 color: palette.onSurfaceVariant,

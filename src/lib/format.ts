@@ -92,29 +92,66 @@ export function formatVelocidad(value: number | null | undefined): string {
   return `${value.toFixed(1)}/h`;
 }
 
+/** Abreviaturas de dos letras del campo de días del sistema de registro. */
+const DIAS_CORTO = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+const DIAS_LARGO = [
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+];
+
+interface SesionHorario {
+  dias: number[];
+  hora: string;
+  aula: string;
+}
+
+/** `1300-1455 . . . . V . DEDT A012` → sesiones estructuradas. */
+function parseHorario(horario: string): SesionHorario[] {
+  return horario
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((sesion) => {
+      const m = /^(\d{2})(\d{2})-(\d{2})(\d{2})\s+(.{11})\s*(.*)$/.exec(sesion);
+      if (!m) return { dias: [], hora: sesion, aula: "" };
+      const dias = [0, 1, 2, 3, 4, 5].filter(
+        (idx) => m[5][idx * 2] !== "." && m[5][idx * 2] !== " ",
+      );
+      return {
+        dias,
+        hora: `${m[1]}:${m[2]}-${m[3]}:${m[4]}`,
+        aula: m[6].trim(),
+      };
+    });
+}
+
 /**
- * `1300-1455 . . . . V . DEDT A012` → `V 13:00-14:55` (sesiones unidas con ` · `).
- * Si no se puede parsear, devuelve el valor original.
+ * `1300-1455 . . . . V . DEDT A012` → `Vi 13:00–14:55 · DEDT A012`
+ * (sesiones unidas con ` · `). Días a dos letras para no confundir
+ * martes/miércoles. Si no se puede parsear, devuelve el valor original.
  */
 export function formatHorario(horario: string | null | undefined): string {
   if (!horario) return "—";
-  const sesiones = horario
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const partes: string[] = [];
-  for (const sesion of sesiones) {
-    const m = /^(\d{2})(\d{2})-(\d{2})(\d{2})\s+(.{11})\s*(.*)$/.exec(sesion);
-    if (!m) {
-      partes.push(sesion);
-      continue;
-    }
-    const hora = `${m[1]}:${m[2]}-${m[3]}:${m[4]}`;
-    const dias = ["L", "M", "I", "J", "V", "S"]
-      .filter((_, idx) => m[5][idx * 2] !== "." && m[5][idx * 2] !== " ")
-      .join("");
-    const aula = m[6].trim();
-    partes.push(`${dias || "—"} ${hora}${aula ? ` · ${aula}` : ""}`);
-  }
+  const partes = parseHorario(horario).map((s) => {
+    const dias = s.dias.map((d) => DIAS_CORTO[d]).join("") || "—";
+    return `${dias} ${s.hora}${s.aula ? ` · ${s.aula}` : ""}`;
+  });
   return partes.join(" · ") || "—";
+}
+
+/**
+ * Versión explicada para tooltips: `Viernes 13:00–14:55 · edificio/aula DEDT A012`.
+ */
+export function formatHorarioExplicado(horario: string | null | undefined): string {
+  if (!horario) return "Sin horario registrado";
+  const partes = parseHorario(horario).map((s) => {
+    const dias =
+      s.dias.map((d) => DIAS_LARGO[d]).join(", ") || "días sin especificar";
+    return `${dias} ${s.hora}${s.aula ? ` · edificio/aula ${s.aula}` : ""}`;
+  });
+  return partes.join(" ; ") || horario;
 }

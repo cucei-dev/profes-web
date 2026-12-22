@@ -8,6 +8,8 @@ interface Props {
   icon?: IconName;
   tone?: "default" | "error" | "secondary" | "warning" | "primary";
   href?: string;
+  /** Glosa emergente para etiquetas con jerga del registro. */
+  title?: string;
 }
 
 const {
@@ -17,6 +19,7 @@ const {
   icon = "layers",
   tone = "default",
   href,
+  title,
 } = Astro.props;
 
 const valueTone: Record<string, string> = {
@@ -47,6 +50,7 @@ const Tag = href ? "a" : "article";
 
 <Tag
   href={href}
+  title={title}
   class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
 >
   <header class="flex items-center justify-between gap-gutter-xs">

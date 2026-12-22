@@ -1,48 +1,201 @@
 ---
-import fs from "node:fs";
-import path from "node:path";
 import Layout from "../../layouts/Layout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import Tabs from "../../components/Tabs.astro";
-import Icon from "../../components/Icon.astro";
 import TimeSlider from "../../components/TimeSlider.astro";
+import { formatHora, formatHorario, formatHorarioExplicado, formatMinutos, formatPct } from "../../lib/format";
+import { conteosEn } from "../../lib/series";
+import { etiquetaSeccion } from "../../lib/states";
+import { loadDatasetSync, loadResumenSync } from "../../lib/server/sources";
+import { absUrl, cuceiProvider, type Crumb } from "../../lib/seo";
+import type { Seccion } from "../../lib/types";
 
-export async function getStaticPaths() {
-  const file = path.join(process.cwd(), "public", "data", "resumen.json");
-  const resumen = JSON.parse(fs.readFileSync(file, "utf8")) as {
-    por_materia: Record<string, { clave: string; materia: string }>;
-  };
-  return Object.values(resumen.por_materia).map((m) => ({
-    params: { clave: m.clave },
-    props: { nombre: m.materia },
-  }));
+interface SeccionRow {
+  nrc: string;
+  seccion: string;
+  profesor: string | null;
+  horario: string | null;
+  disponibles_final: number;
+  cupos_final: number;
+  estado_final: Seccion["estado_final"];
+  llena_desde_inicio: boolean;
+  t_lleno: string | null;
+}
+
+interface ProfesorRow {
+  nombre: string;
+  secciones: number;
+  llenas: number;
+  con_cupos: number;
+  cupos_totales: number;
+  ocupados_finales: number;
+  /** Velocidad media (ocupados/h) entre sus secciones con dato. */
+  velocidad: number | null;
+  min_minutos: number | null;
+  pct: number;
 }
 
 interface Props {
   nombre: string;
+  creditos: number;
+  ciclo: string;
+  kpis: { total: number; con_cupos: number; llenas: number; sin_habilitar: number };
+  secciones: SeccionRow[];
+  profesores: ProfesorRow[];
+  esTop: string | null;
 }
-const { nombre } = Astro.props;
+
+export async function getStaticPaths() {
+  const resumen = loadResumenSync();
+  const dataset = loadDatasetSync();
+  const porClave = new Map<string, Seccion[]>();
+  for (const s of dataset.secciones) {
+    const list = porClave.get(s.clave);
+    if (list) list.push(s);
+    else porClave.set(s.clave, [s]);
+  }
+
+  return Object.values(resumen.por_materia).map((m) => {
+    const secciones = porClave.get(m.clave) ?? [];
+    const c = conteosEn(dataset, secciones, dataset.timestamps.length - 1);
+
+    // Mismo orden que la tabla interactiva: primero las que se llenaron.
+    const ordenadas = [...secciones].sort((a, b) => {
+      const rank = (s: Seccion) =>
+        s.t_lleno_idx != null
+          ? 0
+          : s.estado_final === "con_cupos"
+            ? 1
+            : s.estado_final === "no_habilitada"
+              ? 2
+              : 3;
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return (a.t_lleno_idx ?? 0) - (b.t_lleno_idx ?? 0);
+      return a.seccion.localeCompare(b.seccion);
+    });
+
+    const rows: SeccionRow[] = ordenadas.map((s) => ({
+      nrc: s.nrc,
+      seccion: s.seccion,
+      profesor: s.profesor,
+      horario: s.horario,
+      disponibles_final: s.disponibles_final,
+      cupos_final: s.cupos_final,
+      estado_final: s.estado_final,
+      llena_desde_inicio: s.llena_desde_inicio,
+      t_lleno: s.t_lleno,
+    }));
+
+    // Agregado por profesor de esta materia (demanda = secciones llenas).
+    const byProfe = new Map<string, ProfesorRow>();
+    const velSum = new Map<string, number>();
+    const velN = new Map<string, number>();
+    for (const s of secciones) {
+      const nombre = s.profesor ?? "Sin profesor asignado";
+      let pr = byProfe.get(nombre);
+      if (!pr) {
+        pr = {
+          nombre,
+          secciones: 0,
+          llenas: 0,
+          con_cupos: 0,
+          cupos_totales: 0,
+          ocupados_finales: 0,
+          velocidad: null,
+          min_minutos: null,
+          pct: 0,
+        };
+        byProfe.set(nombre, pr);
+      }
+      pr.secciones += 1;
+      if (s.estado_final === "llena") pr.llenas += 1;
+      if (s.estado_final === "con_cupos") pr.con_cupos += 1;
+      pr.cupos_totales += s.cupos_final;
+      pr.ocupados_finales += s.ocupados_final;
+      if (s.velocidad != null) {
+        velSum.set(nombre, (velSum.get(nombre) ?? 0) + s.velocidad);
+        velN.set(nombre, (velN.get(nombre) ?? 0) + 1);
+      }
+      if (s.minutos_hasta_llenar != null && !s.llena_desde_inicio) {
+        pr.min_minutos =
+          pr.min_minutos == null
+            ? s.minutos_hasta_llenar
+            : Math.min(pr.min_minutos, s.minutos_hasta_llenar);
+      }
+    }
+    for (const pr of byProfe.values()) {
+      pr.pct = pr.cupos_totales > 0 ? (pr.ocupados_finales / pr.cupos_totales) * 100 : 0;
+      const n = velN.get(pr.nombre) ?? 0;
+      pr.velocidad = n > 0 ? (velSum.get(pr.nombre) ?? 0) / n : null;
+    }
+    const profesores = [...byProfe.values()].sort(
+      (a, b) => b.llenas - a.llenas || b.secciones - a.secciones,
+    );
+    const top = [...profesores].sort(
+      (a, b) => b.llenas - a.llenas || (a.min_minutos ?? 1e9) - (b.min_minutos ?? 1e9),
+    )[0];
+
+    return {
+      params: { clave: m.clave },
+      props: {
+        nombre: m.materia,
+        creditos: m.creditos,
+        ciclo: secciones[0]?.ciclo ?? dataset.meta.ciclos[0] ?? "",
+        kpis: {
+          total: c.total,
+          con_cupos: c.con_cupos,
+          llenas: c.llenas,
+          sin_habilitar: c.sin_habilitar,
+        },
+        secciones: rows,
+        profesores,
+        esTop: top?.nombre ?? null,
+      },
+    };
+  });
+}
+
+const { nombre, creditos, ciclo, kpis, secciones, profesores, esTop } = Astro.props;
 const { clave } = Astro.params;
+
+const site = Astro.site ?? new URL("https://profesores-cucei.pages.dev");
+const canonical = absUrl(`/materias/${clave}`, site);
+
+const title = `${nombre} (${clave})`;
+const description = `Cupos, secciones y profesores de ${nombre} (${clave}) en CUCEI: ${kpis.total} secciones, ${kpis.llenas} llenas y ${kpis.con_cupos} con cupos al cierre del registro del ciclo ${ciclo}.`;
+
+const breadcrumbs: Crumb[] = [
+  { name: "Inicio", url: "/" },
+  { name: "Materias", url: "/materias" },
+  { name: `${clave} · ${nombre}` },
+];
+
+const jsonLd = [
+  {
+    "@type": "Course",
+    "@id": `${canonical}#course`,
+    name: nombre,
+    description: `Materia ${clave} (${nombre}) del CUCEI con ${kpis.total} secciones en el ciclo ${ciclo}. ${kpis.llenas} secciones se llenaron durante la ventana de registro.`,
+    courseCode: clave,
+    numberOfCredits: creditos,
+    provider: cuceiProvider(),
+    url: canonical,
+    inLanguage: "es-MX",
+  },
+];
 ---
 
-<Layout
-  title={`${nombre}`}
-  description={`Disponibilidad de cupos, secciones y demanda docente de ${nombre} (${clave}).`}
->
+<Layout title={title} description={description} breadcrumbs={breadcrumbs} jsonLd={jsonLd}>
   <!-- Breadcrumb -->
-  <nav
-    aria-label="Breadcrumb"
-    data-clave={clave}
-    class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-  >
-    <a href="/materias" class="hover:text-light-primary dark:hover:text-dark-primary">Materias</a>
-    <Icon name="chevron-right" class="w-3.5 h-3.5" />
-    <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
-      >{clave} · {nombre}</span
-    >
-  </nav>
+  <Breadcrumbs items={breadcrumbs} />
 
   <!-- Layout 2 paneles: Lateral 320px (info + profesores) + Área principal fluida -->
-  <div class="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-gutter-xl items-start">
+  <div
+    class="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-gutter-xl items-start"
+    data-clave={clave}
+  >
     <!-- Panel izquierdo: Encabezado de materia + KPIs + Profesores -->
     <aside class="flex flex-col gap-gutter-lg">
       <section
@@ -56,11 +209,17 @@ const { clave } = Astro.params;
             class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant font-mono text-mono-sm"
             data-materia-creditos
           >
+            {creditos} créditos
           </span>
         </div>
         <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          {nombre}
+          {nombre} <span class="font-mono text-headline-md text-light-primary dark:text-dark-primary">({clave})</span>
         </h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Materia del CUCEI con {kpis.total}{" "}{kpis.total === 1 ? "sección" : "secciones"} en el ciclo{" "}
+          <span class="font-mono text-mono-sm">{ciclo}</span>. Consulta cupos disponibles, secciones
+          llenas y la demanda de cada profesor durante el registro de materias.
+        </p>
         <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
           <div>
             <span
@@ -69,7 +228,7 @@ const { clave } = Astro.params;
             >
             <span
               class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
-              data-kpi="total">—</span
+              data-kpi="total">{kpis.total}</span
             >
           </div>
           <div>
@@ -79,7 +238,7 @@ const { clave } = Astro.params;
             >
             <span
               class="font-mono text-mono-lg tabular-nums text-light-secondary dark:text-dark-secondary"
-              data-kpi="con_cupos">—</span
+              data-kpi="con_cupos">{kpis.con_cupos}</span
             >
           </div>
           <div>
@@ -89,7 +248,7 @@ const { clave } = Astro.params;
             >
             <span
               class="font-mono text-mono-lg tabular-nums text-light-error dark:text-dark-error"
-              data-kpi="llenas">—</span
+              data-kpi="llenas">{kpis.llenas}</span
             >
           </div>
           <div>
@@ -99,7 +258,7 @@ const { clave } = Astro.params;
             >
             <span
               class="font-mono text-mono-lg tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              data-kpi="sin_habilitar">—</span
+              data-kpi="sin_habilitar">{kpis.sin_habilitar}</span
             >
           </div>
         </div>
@@ -121,7 +280,65 @@ const { clave } = Astro.params;
             <option value="velocidad">Velocidad</option>
           </select>
         </div>
-        <div data-profesores class="flex flex-col gap-gutter-sm"></div>
+        <div data-profesores class="flex flex-col gap-gutter-sm">
+          {
+            profesores.map((p) => {
+              const total = Math.max(1, p.secciones);
+              const wLlenas = (p.llenas / total) * 100;
+              const wCon = (p.con_cupos / total) * 100;
+              const wOtras = 100 - wLlenas - wCon;
+              const top = p.nombre === esTop;
+              const conCupos = p.con_cupos > 0;
+              return (
+                <article
+                  class:list={[
+                    "p-gutter-md rounded border bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs",
+                    top
+                      ? "border-light-primary dark:border-dark-primary"
+                      : "border-light-outline-variant dark:border-dark-outline-variant",
+                  ]}
+                >
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">
+                      {p.nombre}
+                    </span>
+                    <span
+                      class:list={[
+                        "px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm whitespace-nowrap",
+                        conCupos
+                          ? "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container"
+                          : "bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container",
+                      ]}
+                    >
+                      {conCupos ? "Con cupos" : p.min_minutos != null ? formatMinutos(p.min_minutos) : "—"}
+                    </span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {p.secciones} {p.secciones === 1 ? "sección" : "secciones"} · {formatPct(p.pct)} ocupación
+                    {p.velocidad != null ? ` · ${p.velocidad.toFixed(1)} cupos/h` : ""}
+                  </p>
+                  <div
+                    class="flex h-1.5 rounded-full overflow-hidden bg-light-surface-container dark:bg-dark-surface-container"
+                    role="img"
+                    aria-label={`${p.llenas} llenas, ${p.con_cupos} con cupos de ${p.secciones} secciones`}
+                  >
+                    <span style={`width:${wLlenas.toFixed(1)}%`} class="bg-light-error dark:bg-dark-error" />
+                    <span style={`width:${wCon.toFixed(1)}%`} class="bg-light-secondary dark:bg-dark-secondary" />
+                    <span style={`width:${wOtras.toFixed(1)}%`} class="bg-light-surface-variant dark:bg-dark-surface-variant" />
+                  </div>
+                  {top && (
+                    <span
+                      class="inline-flex self-start px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-sm"
+                      title="Profesor con más secciones en esta materia"
+                    >
+                      Mayor demanda
+                    </span>
+                  )}
+                </article>
+              );
+            })
+          }
+        </div>
         <p
           class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
         >
@@ -223,7 +440,7 @@ const { clave } = Astro.params;
       <!-- Tabla de secciones -->
       <section class="flex flex-col gap-gutter-md">
         <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-          Secciones (<span data-secciones-count>—</span>)
+          Secciones (<span data-secciones-count>{secciones.length}</span>)
         </h2>
         <div
           class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-x-auto"
@@ -236,7 +453,7 @@ const { clave } = Astro.params;
                 <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">NRC · Sec.</th>
                 <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Profesor</th>
                 <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Horario</th>
-                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Cupos</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right" title="Lugares ocupados / lugares totales al cierre">Ocupación</th>
                 <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Estado</th>
                 <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Llenado</th>
               </tr>
@@ -245,6 +462,60 @@ const { clave } = Astro.params;
               data-secciones-body
               class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
             >
+              {
+                secciones.map((s) => {
+                  const estado = etiquetaSeccion({
+                    estado_final: s.estado_final,
+                    llena_desde_inicio: s.llena_desde_inicio,
+                  });
+                  return (
+                    <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                      <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                        <a
+                          href={`/seccion/${s.nrc}`}
+                          class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+                        >
+                          {s.nrc} · {s.seccion}
+                        </a>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                        {s.profesor ?? "—"}
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span title={formatHorarioExplicado(s.horario)}>{formatHorario(s.horario)}</span>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+                        {s.disponibles_final} / {s.cupos_final}
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm">
+                        <span
+                          title={estado.title}
+                          class:list={[
+                            "inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm font-body text-label-sm whitespace-nowrap",
+                            estado.chip,
+                          ]}
+                        >
+                          {estado.label}
+                        </span>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap">
+                        {s.llena_desde_inicio ? (
+                          <span
+                            class="text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                            title="Ya venía llena antes de la primera captura (llena desde inicio)"
+                          >
+                            antes del inicio
+                          </span>
+                        ) : s.t_lleno ? (
+                          <span class="text-light-error dark:text-dark-error">{formatHora(s.t_lleno)}</span>
+                        ) : (
+                          <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              }
             </tbody>
           </table>
         </div>
@@ -257,6 +528,7 @@ const { clave } = Astro.params;
   import { loadDataset, loadResumen } from "../../lib/data";
   import {
     formatHorario,
+    formatHorarioExplicado,
     formatHora,
     formatMinutos,
     formatPct,
@@ -390,13 +662,13 @@ const { clave } = Astro.params;
             <span class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">${p.nombre}</span>
             ${badge}
           </div>
-          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.secciones} ${p.secciones === 1 ? "sección" : "secciones"} · ${formatPct(pct)} ocupación${vel != null ? ` · ${vel.toFixed(1)}/h` : ""}</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.secciones} ${p.secciones === 1 ? "sección" : "secciones"} · ${formatPct(pct)} ocupación${vel != null ? ` · ${vel.toFixed(1)} cupos/h` : ""}</p>
           <div class="flex h-1.5 rounded-full overflow-hidden bg-light-surface-container dark:bg-dark-surface-container" role="img" aria-label="${p.llenas} llenas, ${p.con_cupos} con cupos de ${p.secciones} secciones">
             <span style="width:${wLlenas.toFixed(1)}%" class="bg-light-error dark:bg-dark-error"></span>
             <span style="width:${wCon.toFixed(1)}%" class="bg-light-secondary dark:bg-dark-secondary"></span>
             <span style="width:${wOtras.toFixed(1)}%" class="bg-light-surface-variant dark:bg-dark-surface-variant"></span>
           </div>
-          ${esTop ? `<span class="inline-flex self-start px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-sm">Mayor demanda</span>` : ""}
+          ${esTop ? `<span class="inline-flex self-start px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-sm" title="Profesor con más secciones en esta materia">Mayor demanda</span>` : ""}
         </article>`;
       })
       .join("");
@@ -420,7 +692,7 @@ const { clave } = Astro.params;
       .map((s) => {
         const estado = etiquetaSeccion(s);
         const llenado = s.llena_desde_inicio
-          ? `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant" title="Llena antes del inicio de la captura">antes del inicio</span>`
+          ? `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant" title="Ya venía llena antes de la primera captura (llena desde inicio)">antes del inicio</span>`
           : s.t_lleno
             ? `<span class="text-light-error dark:text-dark-error">${formatHora(s.t_lleno)}</span>`
             : `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">—</span>`;
@@ -429,9 +701,9 @@ const { clave } = Astro.params;
             <a href="/seccion/${s.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">${s.nrc} · ${s.seccion}</a>
           </td>
           <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">${s.profesor ?? "—"}</td>
-          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span title="${s.horario ?? ""}">${formatHorario(s.horario)}</span></td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span title="${formatHorarioExplicado(s.horario).replace(/"/g, "&quot;")}">${formatHorario(s.horario)}</span></td>
           <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">${s.disponibles_final} / ${s.cupos_final}</td>
-          <td class="px-gutter-md py-gutter-sm"><span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm ${estado.chip} font-body text-label-sm whitespace-nowrap">${estado.label}</span></td>
+          <td class="px-gutter-md py-gutter-sm"><span title="${estado.title}" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm ${estado.chip} font-body text-label-sm whitespace-nowrap">${estado.label}</span></td>
           <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap">${llenado}</td>
         </tr>`;
       })

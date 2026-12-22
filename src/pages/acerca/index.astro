@@ -1,13 +1,61 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import { formatFecha, formatHora, formatInt } from "../../lib/format";
+import { loadDatasetSync, loadResumenSync } from "../../lib/server/sources";
+import { DEFAULT_SITE_URL, SITE_NAME, absUrl, itemList } from "../../lib/seo";
+
+const resumen = loadResumenSync();
+const dataset = loadDatasetSync();
+const m = resumen.meta;
+const dm = dataset.meta;
+
+const title = "Acerca de los datos del registro CUCEI";
+const description = `Qué monitorea ${SITE_NAME}, de dónde salen los datos del registro de materias del CUCEI / Red Universitaria, cómo leer las gráficas y cómo regenerarlos.`;
+
+const site = Astro.site ?? new URL(DEFAULT_SITE_URL);
+const canonical = absUrl("/acerca", site);
 ---
 
 <Layout
-  title="Acerca de los datos"
-  description="Qué monitorea CUCEI Registro, de dónde salen los datos, cómo leer las gráficas y cómo regenerarlos."
+  title={title}
+  description={description}
+  breadcrumbs={[{ name: "Inicio", url: "/" }, { name: "Acerca de los datos" }]}
+  jsonLd={[
+    {
+      "@type": "AboutPage",
+      name: title,
+      url: canonical,
+      inLanguage: "es-MX",
+      description,
+      mainEntity: {
+        "@type": "Thing",
+        name: "Datos del registro de materias CUCEI",
+        description: `Capturas del sistema de registro de materias del CUCEI (${dm.ciclos.join(", ")}): ${formatInt(m.secciones_count)} secciones, ${formatInt(m.materias_count)} materias y ${formatInt(m.profesores_count)} profesores.`,
+      },
+    },
+    itemList(
+      "Materias y secciones destacadas del CUCEI",
+      [
+        ...resumen.rankings.primeras_llenas.slice(0, 5).map((e) => ({
+          url: `/seccion/${e.nrc}`,
+          name: `${e.materia} — Sección ${e.seccion} (NRC ${e.nrc})`,
+        })),
+        ...Object.values(resumen.por_materia)
+          .sort((a, b) => b.secciones_count - a.secciones_count)
+          .slice(0, 5)
+          .map((x) => ({ url: `/materias/${x.clave}`, name: `${x.materia} (${x.clave})` })),
+      ],
+      site,
+    ),
+  ]}
 >
+  <Breadcrumbs
+    items={[{ name: "Inicio", url: "/" }, { name: "Acerca de los datos" }]}
+  />
+
   <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-    Acerca de los datos
+    Acerca de los datos del registro CUCEI
   </h1>
 
   <div class="max-w-3xl flex flex-col gap-gutter-xl">
@@ -18,7 +66,7 @@ import Layout from "../../layouts/Layout.astro";
       <p
         class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
       >
-        CUCEI Registro sigue las capturas del sistema de registro de materias del CUCEI / Red
+        Profesores CUCEI sigue las capturas del sistema de registro de materias del CUCEI / Red
         Universitaria: cupos, lugares disponibles y estado de cada sección a lo largo de la
         ventana de inscripción. La tarea que resuelve es simple: en segundos, saber
         <strong class="text-light-on-surface dark:text-dark-on-surface"
@@ -45,15 +93,15 @@ import Layout from "../../layouts/Layout.astro";
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Ciclo capturado:</strong>{" "}
-          <span class="font-mono text-mono-sm" data-ciclo>—</span> · centro{" "}
-          <span class="font-mono text-mono-sm" data-centro>—</span>.
+          <span class="font-mono text-mono-sm" data-ciclo>{dm.ciclos.join(" · ")}</span> · centro{" "}
+          <span class="font-mono text-mono-sm" data-centro>{dm.centros.join(" · ")}</span>.
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Ventana:</strong>{" "}
-          <span class="font-mono text-mono-sm" data-ventana>—</span> ·{" "}
-          <span class="font-mono text-mono-sm" data-capturas>—</span> capturas ·{" "}
-          <span class="font-mono text-mono-sm" data-secciones>—</span> secciones ·{" "}
-          <span class="font-mono text-mono-sm" data-materias>—</span> materias.
+          <span class="font-mono text-mono-sm" data-ventana>{formatFecha(m.primera_captura)} de {formatHora(m.primera_captura)} a {formatHora(m.ultima_captura)}</span> ·{" "}
+          <span class="font-mono text-mono-sm" data-capturas>{formatInt(m.timestamps_count)}</span> capturas ·{" "}
+          <span class="font-mono text-mono-sm" data-secciones>{formatInt(m.secciones_count)}</span> secciones ·{" "}
+          <span class="font-mono text-mono-sm" data-materias>{formatInt(m.materias_count)}</span> materias.
         </li>
       </ul>
     </section>

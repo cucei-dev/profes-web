@@ -1,17 +1,99 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import Tabs from "../../components/Tabs.astro";
 import Icon from "../../components/Icon.astro";
+import { formatHora, formatMinutos } from "../../lib/format";
+import { loadResumenSync } from "../../lib/server/sources";
+import {
+  DEFAULT_SITE_URL,
+  absUrl,
+  itemList,
+  type Crumb,
+} from "../../lib/seo";
+
+const resumen = loadResumenSync();
+
+const pad2 = (n: number) => n.toString().padStart(2, "0");
+
+interface Fila {
+  pos: number;
+  nrc: string;
+  clave: string;
+  materia: string;
+  seccion: string;
+  profesor: string | null;
+  llenada: { text: string; cls: string };
+  minutos: string;
+}
+
+function filasDe(kind: "primera" | "rapida"): Fila[] {
+  const entries =
+    kind === "primera" ? resumen.rankings.primeras_llenas : resumen.rankings.mas_rapidas;
+  return entries
+    .slice()
+    .sort((a, b) => (a.t_lleno ?? "\uffff").localeCompare(b.t_lleno ?? "\uffff"))
+    .map((e, i) => ({
+      pos: i + 1,
+      nrc: e.nrc,
+      clave: e.clave,
+      materia: e.materia,
+      seccion: e.seccion,
+      profesor: e.profesor,
+      llenada: e.llena_desde_inicio
+        ? {
+            text: "antes del inicio",
+            cls: "text-light-on-surface-variant dark:text-dark-on-surface-variant",
+          }
+        : e.t_lleno
+          ? { text: formatHora(e.t_lleno), cls: "text-light-error dark:text-dark-error" }
+          : { text: "abierta", cls: "text-light-secondary dark:text-dark-secondary" },
+      minutos:
+        e.minutos_hasta_llenar != null && !e.llena_desde_inicio
+          ? formatMinutos(e.minutos_hasta_llenar)
+          : "—",
+    }));
+}
+
+const filas = filasDe("primera");
+
+const site = Astro.site ?? new URL(DEFAULT_SITE_URL);
+const canonical = absUrl("/ranking", site);
+
+const title = "Rankings CUCEI: demanda y velocidad";
+const description =
+  "Rankings del registro de materias CUCEI: secciones que se llenaron primero, las más rápidas en saturar cupos y las habilitadas tarde, con materia, NRC y profesor.";
+
+const breadcrumbs: Crumb[] = [{ name: "Inicio", url: "/" }, { name: "Rankings" }];
+
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${canonical}#collection`,
+    name: title,
+    url: canonical,
+    inLanguage: "es-MX",
+    description,
+    isPartOf: { "@id": `${absUrl("/", site)}#website` },
+    mainEntity: itemList(
+      "Secciones del CUCEI que se llenaron primero",
+      resumen.rankings.primeras_llenas.slice(0, 15).map((e) => ({
+        url: `/seccion/${e.nrc}`,
+        name: `${e.materia} — Sección ${e.seccion} (NRC ${e.nrc})`,
+      })),
+      site,
+    ),
+  },
+];
 ---
 
-<Layout
-  title="Rankings"
-  description="Rankings de demanda y velocidad de llenado de secciones en CUCEI."
->
+<Layout title={title} description={description} breadcrumbs={breadcrumbs} jsonLd={jsonLd}>
+  <Breadcrumbs items={breadcrumbs} />
+
   <div class="flex flex-wrap items-end justify-between gap-gutter-lg">
     <div>
       <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-        Rankings de demanda y velocidad
+        Rankings de demanda y velocidad del registro CUCEI
       </h1>
       <p
         class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl"
@@ -58,12 +140,60 @@ import Icon from "../../components/Icon.astro";
       <thead
         class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant"
       >
-        <tr data-ranking-head></tr>
+        <tr data-ranking-head>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-left">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">#</span>
+          </th>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-left">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Materia</span>
+          </th>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-left">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sección · NRC</span>
+          </th>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-left">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Profesor</span>
+          </th>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-right">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Hora de llenado</span>
+          </th>
+          <th scope="col" class="px-gutter-md py-gutter-sm text-right">
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Minutos</span>
+          </th>
+        </tr>
       </thead>
       <tbody
         data-ranking-body
         class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
       >
+        {
+          filas.map((r) => (
+            <tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {pad2(r.pos)}
+              </td>
+              <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <a href={`/materias/${r.clave}`} class="hover:underline">
+                  <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">{r.clave}</span>{" "}
+                  {r.materia}
+                </a>
+              </td>
+              <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+                <a href={`/seccion/${r.nrc}`} class="hover:underline">
+                  {r.seccion} · {r.nrc}
+                </a>
+              </td>
+              <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                {r.profesor ?? "—"}
+              </td>
+              <td class:list={["px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap", r.llenada.cls]}>
+                {r.llenada.text}
+              </td>
+              <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap text-light-on-surface dark:text-dark-on-surface">
+                {r.minutos}
+              </td>
+            </tr>
+          ))
+        }
       </tbody>
     </table>
     <p
@@ -74,7 +204,36 @@ import Icon from "../../components/Icon.astro";
   </div>
 
   <!-- Cards para móvil -->
-  <ul data-ranking-cards class="md:hidden flex flex-col gap-gutter-sm"></ul>
+  <ul data-ranking-cards class="md:hidden flex flex-col gap-gutter-sm">
+    {
+      filas.map((r) => (
+        <li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <a
+              href={`/seccion/${r.nrc}`}
+              class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline"
+            >
+              #{pad2(r.pos)} · {r.clave} · {r.seccion}
+            </a>
+            <span class="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {r.minutos}
+            </span>
+          </div>
+          <a href={`/materias/${r.clave}`} class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:underline">
+            {r.materia}
+          </a>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {r.profesor ?? "—"}
+            </span>
+            <span class:list={["font-mono text-mono-sm tabular-nums", r.llenada.cls]}>
+              {r.llenada.text}
+            </span>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
   <p
     data-ranking-empty-cards
     class="md:hidden hidden p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center"
@@ -86,7 +245,8 @@ import Icon from "../../components/Icon.astro";
     data-ranking-status
     class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
   >
-    Cargando rankings…
+    {filas.length} secciones en «Se llenan primero» · usa las pestañas para ver las más rápidas y
+    las habilitadas tarde.
   </p>
 </Layout>
 

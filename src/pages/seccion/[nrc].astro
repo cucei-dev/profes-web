@@ -1,37 +1,36 @@
 ---
-import fs from "node:fs";
-import path from "node:path";
 import Layout from "../../layouts/Layout.astro";
-import Icon from "../../components/Icon.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import TimeSlider from "../../components/TimeSlider.astro";
-import { formatHorario } from "../../lib/format";
+import {
+  formatDuracion,
+  formatHora,
+  formatHorario,
+  formatHorarioExplicado,
+  formatPct,
+} from "../../lib/format";
+import { ESTADOS, etiquetaSeccion } from "../../lib/states";
+import { loadDatasetSync } from "../../lib/server/sources";
+import {
+  absUrl,
+  cuceiProvider,
+  parsePeriodo,
+  type Crumb,
+} from "../../lib/seo";
+import type { EstadoFinal, Seccion, SerieSeccion } from "../../lib/types";
 
-export async function getStaticPaths() {
-  const file = path.join(process.cwd(), "public", "data", "dataset.json");
-  const dataset = JSON.parse(fs.readFileSync(file, "utf8")) as {
-    secciones: Array<{
-      nrc: string;
-      clave: string;
-      materia: string;
-      seccion: string;
-      creditos: number;
-      profesor: string | null;
-      horario: string | null;
-      periodo: string | null;
-    }>;
-  };
-  return dataset.secciones.map((s) => ({
-    params: { nrc: s.nrc },
-    props: {
-      materia: s.materia,
-      clave: s.clave,
-      seccion: s.seccion,
-      profesor: s.profesor ?? "Sin profesor asignado",
-      horario: s.horario,
-      periodo: s.periodo,
-      creditos: s.creditos,
-    },
-  }));
+interface HermanaRow {
+  nrc: string;
+  seccion: string;
+  profesor: string | null;
+  horario: string | null;
+  estado_final: EstadoFinal;
+  llena_desde_inicio: boolean;
+  habilitacion_tardia: boolean;
+  t_lleno: string | null;
+  minutos_hasta_llenar: number | null;
+  disponibles_final: number;
+  cupos_final: number;
 }
 
 interface Props {
@@ -42,36 +41,252 @@ interface Props {
   horario: string | null;
   periodo: string | null;
   creditos: number;
+  ciclo: string;
+  capacidad: number;
+  minutos_hasta_llenar: number | null;
+  velocidad: number | null;
+  pct_ocupado_final: number | null;
+  cupos_final: number;
+  disponibles_final: number;
+  estado_final: EstadoFinal;
+  llena_desde_inicio: boolean;
+  habilitacion_tardia: boolean;
+  total_bajas: number;
+  habilitada_desde: string | null;
+  t_lleno: string | null;
+  hermanas: HermanaRow[];
 }
-const { materia, clave, seccion, profesor, horario, periodo, creditos } = Astro.props;
+
+export async function getStaticPaths() {
+  // Nota: getStaticPaths corre aislado del frontmatter; los helpers van dentro.
+  const totalBajas = (serie: SerieSeccion | undefined): number => {
+    if (!serie) return 0;
+    let out = 0;
+    for (let i = 1; i < serie.disponibles.length; i++) {
+      const prev = serie.disponibles[i - 1];
+      const cur = serie.disponibles[i];
+      const cupos = serie.cupos[i];
+      if (prev != null && cur != null && cupos != null && cupos > 0 && cur > prev) {
+        out += cur - prev;
+      }
+    }
+    return out;
+  };
+
+  const dataset = loadDatasetSync();
+  const porClave = new Map<string, Seccion[]>();
+  for (const s of dataset.secciones) {
+    const list = porClave.get(s.clave);
+    if (list) list.push(s);
+    else porClave.set(s.clave, [s]);
+  }
+
+  return dataset.secciones.map((s) => {
+    const serie = dataset.series[s.nrc];
+    const capacidad = Math.max(0, ...(serie?.cupos ?? []).filter((c): c is number => c != null));
+    const hermanas: HermanaRow[] = (porClave.get(s.clave) ?? [])
+      .slice()
+      .sort(
+        (a, b) =>
+          (a.t_lleno_idx ?? Number.POSITIVE_INFINITY) - (b.t_lleno_idx ?? Number.POSITIVE_INFINITY) ||
+          a.seccion.localeCompare(b.seccion),
+      )
+      .map((h) => ({
+        nrc: h.nrc,
+        seccion: h.seccion,
+        profesor: h.profesor,
+        horario: h.horario,
+        estado_final: h.estado_final,
+        llena_desde_inicio: h.llena_desde_inicio,
+        habilitacion_tardia: h.habilitacion_tardia,
+        t_lleno: h.t_lleno,
+        minutos_hasta_llenar: h.minutos_hasta_llenar,
+        disponibles_final: h.disponibles_final,
+        cupos_final: h.cupos_final,
+      }));
+
+    return {
+      params: { nrc: s.nrc },
+      props: {
+        materia: s.materia,
+        clave: s.clave,
+        seccion: s.seccion,
+        profesor: s.profesor ?? "Sin profesor asignado",
+        horario: s.horario,
+        periodo: s.periodo,
+        creditos: s.creditos,
+        ciclo: s.ciclo,
+        capacidad,
+        minutos_hasta_llenar: s.minutos_hasta_llenar,
+        velocidad: s.velocidad,
+        pct_ocupado_final: s.pct_ocupado_final,
+        cupos_final: s.cupos_final,
+        disponibles_final: s.disponibles_final,
+        estado_final: s.estado_final,
+        llena_desde_inicio: s.llena_desde_inicio,
+        habilitacion_tardia: s.habilitacion_tardia,
+        total_bajas: totalBajas(serie),
+        habilitada_desde: s.habilitada_desde,
+        t_lleno: s.t_lleno,
+        hermanas,
+      },
+    };
+  });
+}
+
+const {
+  materia,
+  clave,
+  seccion,
+  profesor,
+  horario,
+  periodo,
+  creditos,
+  ciclo,
+  capacidad,
+  minutos_hasta_llenar,
+  velocidad,
+  pct_ocupado_final,
+  cupos_final,
+  estado_final,
+  llena_desde_inicio,
+  habilitacion_tardia,
+  total_bajas,
+  habilitada_desde,
+  t_lleno,
+  hermanas,
+} = Astro.props;
 const { nrc } = Astro.params;
+
+const site = Astro.site ?? new URL("https://profesores-cucei.pages.dev");
+const canonical = absUrl(`/seccion/${nrc}`, site);
+const cursoUrl = absUrl(`/materias/${clave}`, site);
+
+const title = `NRC ${nrc} · ${materia} ${seccion}`;
+const description = `Sección ${seccion} (NRC ${nrc}) de ${materia} en CUCEI: cupos, ocupación y velocidad de llenado. Profesor: ${profesor}. Horario ${formatHorario(horario)}.`;
+
+const breadcrumbs: Crumb[] = [
+  { name: "Inicio", url: "/" },
+  { name: "Materias", url: "/materias" },
+  { name: `${materia} (${clave})`, url: `/materias/${clave}` },
+  { name: `Sección ${seccion} (NRC ${nrc})` },
+];
+
+const fechas = parsePeriodo(periodo);
+const estado = etiquetaSeccion({ estado_final, llena_desde_inicio });
+
+const minutosTxt = llena_desde_inicio
+  ? "antes del inicio"
+  : minutos_hasta_llenar != null
+    ? formatDuracion(minutos_hasta_llenar)
+    : "—";
+const minutosTitle = llena_desde_inicio
+  ? "Se llenó antes del inicio de la captura (no se llenó en 0 minutos)"
+  : "Minutos transcurridos desde la habilitación hasta el llenado";
+
+// Mismo texto que la línea temporal del lado cliente (estado al cierre).
+const subtituloPartes = [`Capacidad: ${capacidad} lugares`];
+if (habilitada_desde == null) {
+  subtituloPartes.push("Sin habilitar durante toda la ventana");
+} else if (llena_desde_inicio) {
+  subtituloPartes.push("Ya venía llena antes de la primera captura");
+} else {
+  subtituloPartes.push(`Habilitada desde ${formatHora(habilitada_desde)}`);
+  if (t_lleno) {
+    subtituloPartes.push(`Llena a las ${formatHora(t_lleno)} (${formatDuracion(minutos_hasta_llenar)})`);
+  } else {
+    subtituloPartes.push("Sigue con cupos al cierre");
+  }
+}
+const subtitulo = subtituloPartes.join(" · ");
+
+function badgeHermana(h: HermanaRow): { text: string; cls: string; title: string } {
+  if (h.llena_desde_inicio) {
+    return {
+      text: "llena desde inicio",
+      cls: ESTADOS.llena_desde_inicio.chip,
+      title: ESTADOS.llena_desde_inicio.title,
+    };
+  }
+  if (h.estado_final === "llena") {
+    return {
+      text: formatHora(h.t_lleno),
+      cls: "bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container",
+      title: `Se llenó a las ${formatHora(h.t_lleno)}`,
+    };
+  }
+  if (h.estado_final === "cerrada") {
+    return { text: "cerrada", cls: ESTADOS.cerrada.chip, title: ESTADOS.cerrada.title };
+  }
+  if (h.estado_final === "no_habilitada") {
+    return {
+      text: "sin habilitar",
+      cls: ESTADOS.no_habilitada.chip,
+      title: ESTADOS.no_habilitada.title,
+    };
+  }
+  if (h.habilitacion_tardia) {
+    return {
+      text: "hab. tardía",
+      cls: ESTADOS.habilitacion_tardia.chip,
+      title: ESTADOS.habilitacion_tardia.title,
+    };
+  }
+  return {
+    text: `${h.disponibles_final} / ${h.cupos_final}`,
+    cls: "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container",
+    title: `${h.disponibles_final} lugares disponibles de ${h.cupos_final}`,
+  };
+}
+
+const jsonLd = [
+  {
+    "@type": "Course",
+    "@id": `${cursoUrl}#course`,
+    name: materia,
+    description: `Materia ${clave} (${materia}) del CUCEI. Esta página corresponde a la sección ${seccion} (NRC ${nrc}) del ciclo ${ciclo}.`,
+    courseCode: clave,
+    numberOfCredits: creditos,
+    provider: cuceiProvider(),
+    url: cursoUrl,
+    inLanguage: "es-MX",
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      "@id": `${canonical}#instance`,
+      name: `${materia} — Sección ${seccion} (NRC ${nrc})`,
+      description: `Sección ${seccion} (NRC ${nrc}) con ${capacidad} lugares. Horario: ${formatHorario(horario)}. Estado al cierre de la ventana de registro: ${estado.label}.`,
+      courseMode: "Presencial",
+      ...(fechas.start ? { startDate: fechas.start } : {}),
+      ...(fechas.end ? { endDate: fechas.end } : {}),
+      instructor: {
+        "@type": "Person",
+        name: profesor,
+        affiliation: cuceiProvider(),
+      },
+      location: {
+        "@type": "Place",
+        name: "CUCEI — Universidad de Guadalajara",
+        address: "Blvd. Marcelino García Barragán 1421, Guadalajara, Jalisco, México",
+      },
+    },
+  },
+];
 ---
 
 <Layout
-  title={`Sección ${seccion} · ${materia}`}
-  description={`Cupos, ocupación y demanda de la sección ${seccion} (NRC ${nrc}) de ${materia}.`}
+  title={title}
+  description={description}
+  breadcrumbs={breadcrumbs}
+  jsonLd={jsonLd}
+  ogType="article"
 >
   <!-- Breadcrumb -->
-  <nav
-    aria-label="Breadcrumb"
-    data-nrc={nrc}
-    class="flex flex-wrap items-center gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-  >
-    <a href="/materias" class="hover:text-light-primary dark:hover:text-dark-primary">Materias</a>
-    <Icon name="chevron-right" class="w-3.5 h-3.5" />
-    <a
-      href={`/materias/${clave}`}
-      class="hover:text-light-primary dark:hover:text-dark-primary">{materia} ({clave})</a
-    >
-    <Icon name="chevron-right" class="w-3.5 h-3.5" />
-    <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
-      >Sección {seccion} (NRC {nrc})</span
-    >
-  </nav>
+  <Breadcrumbs items={breadcrumbs} />
 
   <!-- Encabezado + Chips de estado -->
   <section
     class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-wrap items-start justify-between gap-gutter-lg"
+    data-nrc={nrc}
   >
     <div class="flex flex-col gap-gutter-sm">
       <div class="flex flex-wrap items-center gap-gutter-md">
@@ -83,19 +298,51 @@ const { nrc } = Astro.params;
           >Sección {seccion}</span
         >
         <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-          >{creditos} créditos · {materia} · {periodo ?? ""}</span
+          >{creditos} créditos · {periodo ?? ""}</span
         >
       </div>
       <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-        {profesor}
+        {materia} <span class="font-mono text-headline-md text-light-primary dark:text-dark-primary">({clave})</span>
       </h1>
+      <p class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">
+        {profesor}
+      </p>
       <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        Horario: <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
-          >{formatHorario(horario)}</span
+        Horario: <span
+          class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
+          title={formatHorarioExplicado(horario)}>{formatHorario(horario)}</span
         >
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-gutter-sm" data-chips></div>
+    <div class="flex flex-wrap items-center gap-gutter-sm" data-chips>
+      <span
+        class:list={[
+          "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-body text-label-sm",
+          estado.chip,
+        ]}
+      >
+        {estado.label}
+      </span>
+      {
+        habilitacion_tardia && (
+          <span
+            class:list={[
+              "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-body text-label-sm",
+              ESTADOS.habilitacion_tardia.chip,
+            ]}
+          >
+            {ESTADOS.habilitacion_tardia.label}
+          </span>
+        )
+      }
+      {
+        total_bajas > 0 && (
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant font-body text-label-sm">
+            Hubo {total_bajas} {total_bajas === 1 ? "baja" : "bajas"}
+          </span>
+        )
+      }
+    </div>
   </section>
 
   <!-- Timeline: Gráfica de área de cupos disponibles -->
@@ -111,13 +358,28 @@ const { nrc } = Astro.params;
           class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
           data-timeline-subtitle
         >
-          Cargando serie temporal…
+          {subtitulo}
         </p>
       </div>
       <div
         class="flex flex-wrap items-center gap-gutter-md font-mono text-mono-sm"
         data-timeline-legend
       >
+        {
+          habilitada_desde && (
+            <span class="text-light-secondary dark:text-dark-secondary">
+              ● Habilitación ({formatHora(habilitada_desde)})
+            </span>
+          )
+        }
+        {
+          t_lleno && !llena_desde_inicio && (
+            <span class="text-light-error dark:text-dark-error">
+              ● Llenado total ({formatHora(t_lleno)})
+            </span>
+          )
+        }
+        {total_bajas > 0 && <span class="text-light-warning dark:text-dark-warning">● Bajas</span>}
       </div>
     </header>
 
@@ -144,7 +406,7 @@ const { nrc } = Astro.params;
   </section>
 
   <!-- Métricas + Secciones hermanas -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-start">
     <section
       class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
     >
@@ -159,10 +421,16 @@ const { nrc } = Astro.params;
             Minutos hasta llenar
           </dt>
           <dd
-            class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+            class:list={[
+              "font-mono text-mono-lg tabular-nums",
+              t_lleno && !llena_desde_inicio
+                ? "text-light-error dark:text-dark-error"
+                : "text-light-on-surface dark:text-dark-on-surface",
+            ]}
             data-metrica="minutos"
+            title={minutosTitle}
           >
-            —
+            {minutosTxt}
           </dd>
         </div>
         <div>
@@ -176,7 +444,7 @@ const { nrc } = Astro.params;
             data-metrica="velocidad"
             title="Ocupados por hora desde la habilitación"
           >
-            —
+            {velocidad != null ? `${velocidad.toFixed(2)} cupos/h` : "—"}
           </dd>
         </div>
         <div>
@@ -189,7 +457,7 @@ const { nrc } = Astro.params;
             class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
             data-metrica="ocupacion"
           >
-            —
+            {formatPct(pct_ocupado_final)}
           </dd>
         </div>
         <div>
@@ -202,7 +470,7 @@ const { nrc } = Astro.params;
             class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
             data-metrica="capacidad"
           >
-            —
+            {cupos_final} lugares
           </dd>
         </div>
       </dl>
@@ -215,6 +483,45 @@ const { nrc } = Astro.params;
         Secciones hermanas (<span data-hermanas-titulo>{materia}</span>)
       </h2>
       <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant" data-hermanas>
+        {
+          hermanas.map((h) => {
+            const badge = badgeHermana(h);
+            const esActual = h.nrc === nrc;
+            return (
+              <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <a
+                    href={`/seccion/${h.nrc}`}
+                    class:list={[
+                      "font-mono text-mono-sm",
+                      esActual
+                        ? "text-light-on-surface dark:text-dark-on-surface font-semibold"
+                        : "text-light-primary dark:text-dark-primary hover:underline",
+                    ]}
+                  >
+                    {h.seccion} · {h.profesor ?? "—"}
+                    {esActual ? " (esta sección)" : ""}
+                  </a>
+                  <span
+                    class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block truncate max-w-[220px]"
+                    title={formatHorarioExplicado(h.horario)}
+                  >
+                    {formatHorario(h.horario)}
+                  </span>
+                </div>
+                <span
+                  title={badge.title}
+                  class:list={[
+                    "px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm whitespace-nowrap",
+                    badge.cls,
+                  ]}
+                >
+                  {badge.text}
+                </span>
+              </div>
+            );
+          })
+        }
       </div>
     </section>
   </div>
@@ -222,7 +529,7 @@ const { nrc } = Astro.params;
 
 <script>
   import { loadDataset } from "../../lib/data";
-  import { formatHora, formatDuracion, formatPct, formatHorario } from "../../lib/format";
+  import { formatHora, formatDuracion, formatPct, formatHorario, formatHorarioExplicado } from "../../lib/format";
   import { ESTADOS, etiquetaSeccion } from "../../lib/states";
   import {
     disponibilidad,
@@ -323,6 +630,12 @@ const { nrc } = Astro.params;
         ? "text-light-error dark:text-dark-error"
         : "text-light-on-surface dark:text-dark-on-surface",
     );
+    const minutosEl = document.querySelector<HTMLElement>('[data-metrica="minutos"]');
+    if (minutosEl) {
+      minutosEl.title = s.llena_desde_inicio
+        ? "Se llenó antes del inicio de la captura (no se llenó en 0 minutos)"
+        : "Minutos transcurridos desde la habilitación hasta el llenado";
+    }
     set(
       "velocidad",
       s.velocidad != null ? `${s.velocidad.toFixed(2)} cupos/h` : "—",
@@ -336,35 +649,43 @@ const { nrc } = Astro.params;
     set("capacidad", `${s.cupos_final} lugares`, "text-light-on-surface dark:text-dark-on-surface");
   }
 
-  function badgeHermana(s: Seccion): { text: string; className: string } {
+  function badgeHermana(s: Seccion): { text: string; className: string; title: string } {
     if (s.llena_desde_inicio) {
       return {
-        text: "antes del inicio",
+        text: "llena desde inicio",
         className: ESTADOS.llena_desde_inicio.chip,
+        title: ESTADOS.llena_desde_inicio.title,
       };
     }
     if (s.estado_final === "llena") {
       return {
         text: formatHora(s.t_lleno),
         className: "bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container",
+        title: `Se llenó a las ${formatHora(s.t_lleno)}`,
       };
     }
     if (s.estado_final === "cerrada") {
-      return { text: "cerrada", className: ESTADOS.cerrada.chip };
+      return { text: "cerrada", className: ESTADOS.cerrada.chip, title: ESTADOS.cerrada.title };
     }
     if (s.estado_final === "no_habilitada") {
-      return { text: "sin habilitar", className: ESTADOS.no_habilitada.chip };
+      return {
+        text: "sin habilitar",
+        className: ESTADOS.no_habilitada.chip,
+        title: ESTADOS.no_habilitada.title,
+      };
     }
     if (s.habilitacion_tardia) {
       return {
-        text: "Hab. tardía",
+        text: "hab. tardía",
         className: ESTADOS.habilitacion_tardia.chip,
+        title: ESTADOS.habilitacion_tardia.title,
       };
     }
     return {
       text: `${s.disponibles_final} / ${s.cupos_final}`,
       className:
         "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container",
+      title: `${s.disponibles_final} lugares disponibles de ${s.cupos_final}`,
     };
   }
 
@@ -383,9 +704,9 @@ const { nrc } = Astro.params;
         return `<div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
           <div>
             <a href="/seccion/${s.nrc}" class="font-mono text-mono-sm ${esActual ? "text-light-on-surface dark:text-dark-on-surface font-semibold" : "text-light-primary dark:text-dark-primary hover:underline"}">${s.seccion} · ${s.profesor ?? "—"}${esActual ? " (esta sección)" : ""}</a>
-            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block truncate max-w-[220px]" title="${s.horario ?? ""}">${formatHorario(s.horario)}</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block truncate max-w-[220px]" title="${formatHorarioExplicado(s.horario).replace(/"/g, "&quot;")}">${formatHorario(s.horario)}</span>
           </div>
-          <span class="px-gutter-sm py-gutter-xs rounded-sm ${badge.className} font-mono text-mono-sm whitespace-nowrap">${badge.text}</span>
+          <span title="${badge.title.replace(/"/g, "&quot;")}" class="px-gutter-sm py-gutter-xs rounded-sm ${badge.className} font-mono text-mono-sm whitespace-nowrap">${badge.text}</span>
         </div>`;
       })
       .join("");

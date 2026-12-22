@@ -47,9 +47,11 @@ export function buildCurvasOption(
   palette: ChartPalette,
   opts?: { endLabels?: boolean },
 ): ECOption {
-  const series = rows.map((row) => {
+  const series = rows.map((row, rowIdx) => {
     const marks: Array<Record<string, unknown>> = [];
-    if (row.seccion.t_lleno_idx != null) {
+    // Llenas desde inicio: sin marca de llenado (no se llenó "a las 00:00",
+    // venía llena antes de la primera captura — véase /acerca).
+    if (row.seccion.t_lleno_idx != null && !row.seccion.llena_desde_inicio) {
       const v = row.values[row.seccion.t_lleno_idx];
       marks.push({
         name: "se llenó",
@@ -67,6 +69,12 @@ export function buildCurvasOption(
         itemStyle: { color: palette.warning },
       });
     }
+    // Alterna arriba/abajo por serie para que etiquetas cercanas no se pisen
+    // entre curvas distintas.
+    const marksConPos = marks.map((mk, i) => ({
+      ...mk,
+      label: { position: (rowIdx + i) % 2 === 0 ? ("top" as const) : ("bottom" as const) },
+    }));
     return {
       name: row.label,
       type: "line" as const,
@@ -91,18 +99,22 @@ export function buildCurvasOption(
               distance: 6,
             }
           : undefined,
-      markPoint: marks.length
+      labelLayout:
+        opts?.endLabels && rows.length <= 12
+          ? { moveOverlap: "shiftY" as const }
+          : undefined,
+      markPoint: marksConPos.length
         ? {
             symbol: "circle",
             symbolSize: 7,
-            data: marks,
+            data: marksConPos,
             label: {
-              show: rows.length <= 20,
-              position: "top" as const,
-              formatter: (p: { data?: { value?: string } }) => p.data?.value ?? "",
+              show: rows.length <= 12,
+              distance: 8,
               fontSize: 10,
               color: palette.onSurfaceVariant,
               fontFamily: "Source Code Pro",
+              formatter: (p: { data?: { value?: string } }) => p.data?.value ?? "",
             },
           }
         : undefined,
@@ -112,7 +124,13 @@ export function buildCurvasOption(
   return {
     backgroundColor: "transparent",
     animationDuration: 120,
-    grid: { left: 44, right: opts?.endLabels && rows.length <= 12 ? 72 : 16, top: 32, bottom: 40 },
+    grid: {
+      left: 44,
+      right: opts?.endLabels && rows.length <= 12 ? 72 : 16,
+      // Deja sitio bajo la leyenda con scroll para que no tape el plot.
+      top: 56,
+      bottom: 40,
+    },
     tooltip: {
       trigger: "axis" as const,
       backgroundColor: palette.surfaceContainerLowest,

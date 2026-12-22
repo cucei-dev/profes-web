@@ -6,8 +6,10 @@ interface Props {
   estado: EstadoVisual;
   icon?: IconName;
   class?: string;
+  /** Glosa emergente: explica la jerga del estado (p. ej. "Habilitación tardía"). */
+  title?: string;
 }
-const { estado, icon, class: className = "" } = Astro.props;
+const { estado, icon, class: className = "", title } = Astro.props;
 const fallbackIcon: Record<string, IconName> = {
   con_cupos: "check-circle",
   llena: "x-circle",
@@ -21,6 +23,7 @@ const iconName = icon ?? fallbackIcon[estado.key] ?? "info";
 ---
 
 <span
+  title={title ?? estado.title}
   class:list={[
     "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-body text-label-sm",
     estado.chip,

@@ -2,16 +2,72 @@
 import "../styles/theme.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import { formatFecha } from "../lib/format";
+import { loadResumenSync } from "../lib/server/sources";
+import {
+  DEFAULT_SITE_URL,
+  SITE_NAME,
+  absUrl,
+  breadcrumbList,
+  jsonLdHtml,
+  pageTitle,
+  type Crumb,
+} from "../lib/seo";
 
 interface Props {
+  /** Título de la página sin marca (Layout añade «— Profesores CUCEI»). */
   title: string;
-  description?: string;
+  description: string;
+  /** Migas de pan visibles; alimentan el JSON-LD `BreadcrumbList`. */
+  breadcrumbs?: Crumb[];
+  /** Nodos extra del `@graph` JSON-LD de la página (Course, ItemList, …). */
+  jsonLd?: Record<string, unknown>[];
+  ogType?: "website" | "article";
 }
 
 const {
   title,
-  description = "Monitoreo de cupos, demanda docente y avance temporal de registro en CUCEI / Red Universitaria.",
+  description,
+  breadcrumbs = [],
+  jsonLd = [],
+  ogType = "website",
 } = Astro.props;
+
+const site = Astro.site ?? new URL(DEFAULT_SITE_URL);
+const canonical = absUrl(Astro.url.pathname, site);
+const fullTitle = pageTitle(title);
+
+const meta = loadResumenSync().meta;
+const footerVentana = meta?.primera_captura ? formatFecha(meta.primera_captura) : "—";
+const footerCapturas = meta?.timestamps_count;
+
+const graph: Record<string, unknown>[] = [
+  {
+    "@type": "WebSite",
+    "@id": `${absUrl("/", site)}#website`,
+    name: SITE_NAME,
+    url: absUrl("/", site),
+    inLanguage: "es-MX",
+    description:
+      "Estadísticas del registro de materias del CUCEI: cupos, secciones llenas, velocidad de llenado y demanda por profesor.",
+    publisher: { "@id": `${absUrl("/", site)}#organization` },
+  },
+  {
+    "@type": "Organization",
+    "@id": `${absUrl("/", site)}#organization`,
+    name: SITE_NAME,
+    url: absUrl("/", site),
+    description:
+      "Tablero de datos abiertos del proceso de registro de materias del Centro Universitario de Ciencias Exactas e Ingenierías (CUCEI) de la Universidad de Guadalajara.",
+    memberOf: {
+      "@type": "EducationalOrganization",
+      name: "Universidad de Guadalajara",
+      url: "https://www.udg.mx",
+    },
+  },
+  ...(breadcrumbs.length > 0 ? [breadcrumbList(breadcrumbs, site)] : []),
+  ...jsonLd,
+];
 ---
 
 <!doctype html>
@@ -20,7 +76,25 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href={canonical} />
     <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#f8f9ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#031427" media="(prefers-color-scheme: dark)" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +102,8 @@ const {
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Red+Hat+Display:wght@600;700&family=Source+Code+Pro:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>{title} · CUCEI Registro</title>
+    <title>{fullTitle}</title>
+    <script type="application/ld+json" set:html={jsonLdHtml(graph)} />
     <script is:inline>
       (() => {
         const saved = localStorage.getItem("theme");
@@ -48,7 +123,7 @@ const {
     >
       <slot />
     </main>
-    <Footer />
+    <Footer ventana={footerVentana} capturas={footerCapturas} />
     <script>
       import { loadResumen } from "../lib/data";
       import { formatFecha } from "../lib/format";

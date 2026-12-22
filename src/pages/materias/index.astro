@@ -1,28 +1,191 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import Icon from "../../components/Icon.astro";
+import { formatInt } from "../../lib/format";
+import { sparklineSvg } from "../../lib/sparkline";
+import { conteosEstado, ocupacionPromedio } from "../../lib/series";
+import { ESTADOS } from "../../lib/states";
+import { loadDatasetSync, loadResumenSync } from "../../lib/server/sources";
+import {
+  DEFAULT_SITE_URL,
+  absUrl,
+  itemList,
+  type Crumb,
+} from "../../lib/seo";
+
+interface MateriaCard {
+  clave: string;
+  materia: string;
+  creditos: number;
+  secciones_count: number;
+  llenas: number;
+  habilitadas: number;
+  con_cupos: number;
+  sin_habilitar: number;
+  cerradas: number;
+  nrcs: string[];
+}
+
+const resumen = loadResumenSync();
+const dataset = loadDatasetSync();
+
+const catalogo: MateriaCard[] = Object.values(resumen.por_materia)
+  .map((m) => ({
+    clave: m.clave,
+    materia: m.materia,
+    creditos: m.creditos,
+    secciones_count: m.secciones_count,
+    llenas: m.llenas,
+    habilitadas: m.habilitadas,
+    con_cupos: m.habilitadas - m.llenas,
+    sin_habilitar: m.secciones_count - m.habilitadas,
+    cerradas: 0,
+    nrcs: m.secciones,
+  }))
+  .sort((a, b) => a.clave.localeCompare(b.clave));
+
+// Conteos exactos al cierre desde el dataset (incluye cerradas).
+const byClave = new Map<string, ReturnType<typeof conteosEstado>>();
+for (const s of dataset.secciones) {
+  let c = byClave.get(s.clave);
+  if (!c) {
+    c = { con_cupos: 0, llenas: 0, sin_habilitar: 0, cerradas: 0 };
+    byClave.set(s.clave, c);
+  }
+  if (s.estado_final === "con_cupos") c.con_cupos += 1;
+  else if (s.estado_final === "llena") c.llenas += 1;
+  else if (s.estado_final === "no_habilitada") c.sin_habilitar += 1;
+  else if (s.estado_final === "cerrada") c.cerradas += 1;
+}
+for (const m of catalogo) {
+  const c = byClave.get(m.clave);
+  if (c) {
+    m.con_cupos = c.con_cupos;
+    m.llenas = c.llenas;
+    m.sin_habilitar = c.sin_habilitar;
+    m.cerradas = c.cerradas;
+  }
+}
+
+const totalMaterias = catalogo.length;
+const primeraPagina = catalogo.slice(0, 9);
+const creditosOpciones = [...new Set(catalogo.map((m) => m.creditos))].sort((a, b) => a - b);
+const counts = {
+  todas: totalMaterias,
+  con_cupos: 0,
+  todas_llenas: 0,
+  sin_habilitar: 0,
+};
+for (const m of catalogo) {
+  if (m.con_cupos > 0) counts.con_cupos += 1;
+  else if (m.sin_habilitar === m.secciones_count) counts.sin_habilitar += 1;
+  else counts.todas_llenas += 1;
+}
+
+function chipHtml(count: number, kind: "con_cupos" | "llenas" | "sin_habilitar" | "cerradas"): string {
+  if (count <= 0) return "";
+  const styles = {
+    con_cupos: ESTADOS.con_cupos.chip,
+    llenas: ESTADOS.llena.chip,
+    sin_habilitar: ESTADOS.sin_habilitar.chip,
+    cerradas: ESTADOS.cerrada.chip,
+  } as const;
+  const labels = {
+    con_cupos: "con cupos",
+    llenas: "llenas",
+    sin_habilitar: "sin habilitar",
+    cerradas: "cerradas",
+  } as const;
+  return `<span class="px-gutter-sm py-gutter-xs rounded-sm ${styles[kind]} font-body text-label-sm">${count} ${labels[kind]}</span>`;
+}
+
+function sparklineHtml(m: MateriaCard): string {
+  const values = ocupacionPromedio(dataset, m.nrcs);
+  const allNull = values.every((v) => v == null);
+  const cls = allNull
+    ? "text-light-on-surface-variant dark:text-dark-on-surface-variant"
+    : "text-light-primary dark:text-dark-primary";
+  const titulo = allNull
+    ? "Sin habilitar"
+    : `Ocupación promedio: ${(values[values.length - 1] ?? 0).toFixed(1)}%`;
+  return `<span class="${cls}" title="${titulo}">${sparklineSvg(values)}</span>`;
+}
+
+function cardHtml(m: MateriaCard): string {
+  return `<a href="/materias/${m.clave}" class="block p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <header class="flex items-start justify-between gap-gutter-sm mb-gutter-md">
+            <div>
+              <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${m.clave} · ${m.creditos} cr.</span>
+              <h2 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">${m.materia}</h2>
+            </div>
+            <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${m.secciones_count} sec.</span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs">
+              ${chipHtml(m.con_cupos, "con_cupos")}
+              ${chipHtml(m.llenas, "llenas")}
+              ${chipHtml(m.sin_habilitar, "sin_habilitar")}
+              ${chipHtml(m.cerradas, "cerradas")}
+            </div>
+            ${sparklineHtml(m)}
+          </div>
+        </a>`;
+}
+
+const site = Astro.site ?? new URL(DEFAULT_SITE_URL);
+const canonical = absUrl("/materias", site);
+
+const title = "Materias CUCEI: cupos, secciones y demanda";
+const description = `Catálogo de ${formatInt(totalMaterias)} materias del CUCEI con su clave, cupos, secciones llenas y demanda por profesor en cada ventana de registro.`;
+
+const breadcrumbs: Crumb[] = [{ name: "Inicio", url: "/" }, { name: "Materias" }];
+
+const destacadas = [...catalogo]
+  .sort((a, b) => b.secciones_count - a.secciones_count)
+  .slice(0, 20);
+
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${canonical}#collection`,
+    name: title,
+    url: canonical,
+    inLanguage: "es-MX",
+    description,
+    isPartOf: { "@id": `${absUrl("/", site)}#website` },
+    mainEntity: itemList(
+      "Materias del CUCEI con más secciones",
+      destacadas.map((m) => ({
+        url: `/materias/${m.clave}`,
+        name: `${m.materia} (${m.clave})`,
+      })),
+      site,
+    ),
+  },
+];
 ---
 
-<Layout
-  title="Explorador de materias"
-  description="Explorador de materias del CUCEI: disponibilidad de cupos, secciones llenas y ocupación."
->
+<Layout title={title} description={description} breadcrumbs={breadcrumbs} jsonLd={jsonLd}>
+  <Breadcrumbs items={breadcrumbs} />
+
   <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
     <div>
       <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-        Explorador de materias
+        Explorador de materias del CUCEI
       </h1>
       <p
         class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
         data-materias-subtitle
       >
-        Cargando catálogo…
+        {formatInt(totalMaterias)} materias registradas · Filtra por disponibilidad o créditos
       </p>
     </div>
     <span
       class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
       data-materias-range
     >
+      Mostrando 1–{Math.min(9, totalMaterias)} de {formatInt(totalMaterias)}
     </span>
   </div>
 
@@ -47,16 +210,16 @@ import Icon from "../../components/Icon.astro";
     <div class="flex flex-wrap items-center justify-between gap-gutter-md">
       <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar por disponibilidad" data-estado-filters>
         <button type="button" data-estado="todas" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-sm border border-light-primary bg-light-primary text-light-on-primary dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary font-body text-label-sm transition-colors duration-state-change">
-          Todas <span data-estado-count="todas" class="font-mono text-mono-sm tabular-nums"></span>
+          Todas <span data-estado-count="todas" class="font-mono text-mono-sm tabular-nums">({counts.todas})</span>
         </button>
         <button type="button" data-estado="con_cupos" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
-          Con cupos <span data-estado-count="con_cupos" class="font-mono text-mono-sm tabular-nums"></span>
+          Con cupos <span data-estado-count="con_cupos" class="font-mono text-mono-sm tabular-nums">({counts.con_cupos})</span>
         </button>
         <button type="button" data-estado="todas_llenas" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
-          Todas llenas <span data-estado-count="todas_llenas" class="font-mono text-mono-sm tabular-nums"></span>
+          Todas llenas <span data-estado-count="todas_llenas" class="font-mono text-mono-sm tabular-nums">({counts.todas_llenas})</span>
         </button>
         <button type="button" data-estado="sin_habilitar" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-body text-label-sm transition-colors duration-state-change">
-          Sin habilitar <span data-estado-count="sin_habilitar" class="font-mono text-mono-sm tabular-nums"></span>
+          Sin habilitar <span data-estado-count="sin_habilitar" class="font-mono text-mono-sm tabular-nums">({counts.sin_habilitar})</span>
         </button>
       </div>
       <div class="flex items-center gap-gutter-sm">
@@ -66,6 +229,7 @@ import Icon from "../../components/Icon.astro";
           class="px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
         >
           <option value="">Todos</option>
+          {creditosOpciones.map((v) => <option value={v}>{v} créditos</option>)}
         </select>
       </div>
     </div>
@@ -73,6 +237,7 @@ import Icon from "../../components/Icon.astro";
 
   <!-- Grid de tarjetas de materia -->
   <section aria-label="Listado de materias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg" data-materias-grid>
+    {primeraPagina.map((m) => <Fragment set:html={cardHtml(m)} />)}
   </section>
 
   <p
@@ -101,6 +266,38 @@ import Icon from "../../components/Icon.astro";
       Siguiente →
     </button>
   </nav>
+
+  <!-- Índice completo: todas las claves enlazadas (crawl + usuarios sin JS) -->
+  <section class="flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+      Índice completo de materias ({formatInt(totalMaterias)} claves)
+    </h2>
+    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      Listado A–Z de todas las materias del CUCEI del ciclo capturado. Cada clave abre su ficha con
+      secciones, cupos, profesorado y velocidad de llenado.
+    </p>
+    <ul
+      class="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-x-gutter-xl font-body text-body-sm"
+    >
+      {
+        catalogo.map((m) => (
+          <li class="break-inside-avoid py-gutter-xs">
+            <a
+              href={`/materias/${m.clave}`}
+              class="flex items-baseline gap-gutter-sm hover:text-light-primary dark:hover:text-dark-primary"
+            >
+              <span class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary">
+                {m.clave}
+              </span>
+              <span class="text-light-on-surface dark:text-dark-on-surface truncate">
+                {m.materia}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 </Layout>
 
 <script>

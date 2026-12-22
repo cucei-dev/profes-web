@@ -14,6 +14,7 @@ const { class: className = "", id = "time-slider" } = Astro.props;
     type="button"
     data-time-play
     aria-label="Reproducir evolución temporal"
+    title="Reproducir evolución temporal"
     class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface text-light-primary dark:border-dark-outline-variant dark:bg-dark-surface dark:text-dark-primary hover:bg-light-surface-container-low shrink-0 transition-colors duration-state-change"
   >
     <Icon name="play" class="w-4 h-4" data-time-play-icon />
@@ -91,7 +92,9 @@ const { class: className = "", id = "time-slider" } = Astro.props;
             : `Captura #${idx + 1}`;
       }
       if (playBtn) {
-        playBtn.setAttribute("aria-label", isPlaying() ? "Pausar" : "Reproducir evolución temporal");
+        const label = isPlaying() ? "Pausar" : "Reproducir evolución temporal";
+        playBtn.setAttribute("aria-label", label);
+        playBtn.setAttribute("title", label);
         playBtn.innerHTML = isPlaying()
           ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M7 4h3v16H7zM14 4h3v16h-3z"></path></svg>'
           : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 4l14 8-14 8V4z"></path></svg>';
