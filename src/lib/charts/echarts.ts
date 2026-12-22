@@ -1,10 +1,11 @@
 import * as echarts from "echarts/core";
-import { BarChart, HeatmapChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
   VisualMapComponent,
   MarkLineComponent,
+  MarkPointComponent,
   LegendComponent,
   DataZoomComponent,
 } from "echarts/components";
@@ -14,10 +15,12 @@ import type { EChartsCoreOption, EChartsType } from "echarts/core";
 echarts.use([
   BarChart,
   HeatmapChart,
+  LineChart,
   GridComponent,
   TooltipComponent,
   VisualMapComponent,
   MarkLineComponent,
+  MarkPointComponent,
   LegendComponent,
   DataZoomComponent,
   CanvasRenderer,

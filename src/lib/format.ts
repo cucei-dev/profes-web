@@ -91,3 +91,30 @@ export function formatVelocidad(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "—";
   return `${value.toFixed(1)}/h`;
 }
+
+/**
+ * `1300-1455 . . . . V . DEDT A012` → `V 13:00-14:55` (sesiones unidas con ` · `).
+ * Si no se puede parsear, devuelve el valor original.
+ */
+export function formatHorario(horario: string | null | undefined): string {
+  if (!horario) return "—";
+  const sesiones = horario
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const partes: string[] = [];
+  for (const sesion of sesiones) {
+    const m = /^(\d{2})(\d{2})-(\d{2})(\d{2})\s+(.{11})\s*(.*)$/.exec(sesion);
+    if (!m) {
+      partes.push(sesion);
+      continue;
+    }
+    const hora = `${m[1]}:${m[2]}-${m[3]}:${m[4]}`;
+    const dias = ["L", "M", "I", "J", "V", "S"]
+      .filter((_, idx) => m[5][idx * 2] !== "." && m[5][idx * 2] !== " ")
+      .join("");
+    const aula = m[6].trim();
+    partes.push(`${dias || "—"} ${hora}${aula ? ` · ${aula}` : ""}`);
+  }
+  return partes.join(" · ") || "—";
+}

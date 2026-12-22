@@ -1,0 +1,600 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import Layout from "../../layouts/Layout.astro";
+import Tabs from "../../components/Tabs.astro";
+import Icon from "../../components/Icon.astro";
+import TimeSlider from "../../components/TimeSlider.astro";
+
+export async function getStaticPaths() {
+  const file = path.join(process.cwd(), "public", "data", "resumen.json");
+  const resumen = JSON.parse(fs.readFileSync(file, "utf8")) as {
+    por_materia: Record<string, { clave: string; materia: string }>;
+  };
+  return Object.values(resumen.por_materia).map((m) => ({
+    params: { clave: m.clave },
+    props: { nombre: m.materia },
+  }));
+}
+
+interface Props {
+  nombre: string;
+}
+const { nombre } = Astro.props;
+const { clave } = Astro.params;
+---
+
+<Layout
+  title={`${nombre}`}
+  description={`Disponibilidad de cupos, secciones y demanda docente de ${nombre} (${clave}).`}
+>
+  <!-- Breadcrumb -->
+  <nav
+    aria-label="Breadcrumb"
+    data-clave={clave}
+    class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+  >
+    <a href="/materias" class="hover:text-light-primary dark:hover:text-dark-primary">Materias</a>
+    <Icon name="chevron-right" class="w-3.5 h-3.5" />
+    <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
+      >{clave} · {nombre}</span
+    >
+  </nav>
+
+  <!-- Layout 2 paneles: Lateral 320px (info + profesores) + Área principal fluida -->
+  <div class="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-gutter-xl items-start">
+    <!-- Panel izquierdo: Encabezado de materia + KPIs + Profesores -->
+    <aside class="flex flex-col gap-gutter-lg">
+      <section
+        class="p-gutter-lg rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
+      >
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary dark:text-dark-primary"
+            >{clave}</span
+          >
+          <span
+            class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant font-mono text-mono-sm"
+            data-materia-creditos
+          >
+          </span>
+        </div>
+        <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          {nombre}
+        </h1>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span
+              class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block"
+              >Secciones</span
+            >
+            <span
+              class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+              data-kpi="total">—</span
+            >
+          </div>
+          <div>
+            <span
+              class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block"
+              >Con cupos</span
+            >
+            <span
+              class="font-mono text-mono-lg tabular-nums text-light-secondary dark:text-dark-secondary"
+              data-kpi="con_cupos">—</span
+            >
+          </div>
+          <div>
+            <span
+              class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block"
+              >Llenas</span
+            >
+            <span
+              class="font-mono text-mono-lg tabular-nums text-light-error dark:text-dark-error"
+              data-kpi="llenas">—</span
+            >
+          </div>
+          <div>
+            <span
+              class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block"
+              >Sin habilitar</span
+            >
+            <span
+              class="font-mono text-mono-lg tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              data-kpi="sin_habilitar">—</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- Cards de profesores de esta materia -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            Profesores (demanda)
+          </h2>
+          <label class="sr-only" for="prof-order">Ordenar profesores</label>
+          <select
+            id="prof-order"
+            class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface dark:border-dark-outline-variant dark:bg-dark-surface font-body text-label-sm text-light-on-surface dark:text-dark-on-surface"
+          >
+            <option value="demanda">Mayor demanda</option>
+            <option value="ocupacion">% ocupación</option>
+            <option value="velocidad">Velocidad</option>
+          </select>
+        </div>
+        <div data-profesores class="flex flex-col gap-gutter-sm"></div>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        >
+          La demanda sugiere preferencia hacia el profesor; el horario y la modalidad también
+          influyen.
+        </p>
+      </section>
+    </aside>
+
+    <!-- Panel derecho: Selector de vista + Gráfica comparativa + Tabla de secciones -->
+    <div class="flex flex-col gap-gutter-xl">
+      <section
+        class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg"
+      >
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              Curvas de ocupación por sección
+            </h2>
+            <p
+              class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              Comparativa temporal superpuesta (% de cupos ocupados)
+            </p>
+          </div>
+          <Tabs
+            label="Modo de visualización"
+            items={[
+              { id: "lineas", label: "Líneas", icon: "chart-line" },
+              { id: "heatmap", label: "Heatmap", icon: "grid" },
+              { id: "tabla", label: "Tabla", icon: "table" },
+            ]}
+          />
+        </header>
+
+        <div data-view="lineas">
+          <div
+            id="chart-curvas"
+            class="w-full h-80"
+            role="img"
+            aria-label="Curvas de ocupación de las secciones de esta materia"
+          >
+            <p
+              class="flex items-center justify-center h-full font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              data-chart-placeholder
+            >
+              Cargando series temporales…
+            </p>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+            <button
+              type="button"
+              data-toggle-todas
+              class="hidden px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant text-light-on-surface-variant dark:border-dark-outline-variant dark:text-dark-on-surface-variant font-body text-label-sm hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change"
+            >
+            </button>
+            <p
+              class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              Hover para resaltar una sección · click en la curva abre su detalle
+            </p>
+          </div>
+        </div>
+
+        <div data-view="heatmap" class="hidden">
+          <div class="w-full overflow-x-auto">
+            <div id="chart-heatmap-materia" class="w-full min-w-[720px] h-[420px]"></div>
+          </div>
+        </div>
+
+        <div data-view="tabla" class="hidden overflow-x-auto">
+          <table class="w-full border-collapse font-mono text-mono-sm tabular-nums">
+            <thead>
+              <tr
+                data-tabla-head
+                class="bg-light-surface-container dark:bg-dark-surface-container"
+              >
+                <th
+                  class="px-gutter-md py-gutter-sm text-left font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant sticky left-0 bg-light-surface-container dark:bg-dark-surface-container"
+                  >Sección</th
+                >
+              </tr>
+            </thead>
+            <tbody
+              data-tabla-body
+              class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+            >
+            </tbody>
+          </table>
+        </div>
+
+        <TimeSlider />
+      </section>
+
+      <!-- Tabla de secciones -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Secciones (<span data-secciones-count>—</span>)
+        </h2>
+        <div
+          class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-x-auto"
+        >
+          <table class="w-full text-left border-collapse">
+            <thead
+              class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <tr>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">NRC · Sec.</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Profesor</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Horario</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Cupos</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Estado</th>
+                <th class="px-gutter-md py-gutter-sm font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Llenado</th>
+              </tr>
+            </thead>
+            <tbody
+              data-secciones-body
+              class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+            >
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { loadDataset, loadResumen } from "../../lib/data";
+  import {
+    formatHorario,
+    formatHora,
+    formatMinutos,
+    formatPct,
+  } from "../../lib/format";
+  import { etiquetaSeccion } from "../../lib/states";
+  import { conteosEn } from "../../lib/series";
+  import { onPaletteChange, readPalette } from "../../lib/client/palette";
+  import {
+    initTimeState,
+    currentIndex,
+    onTimeChange,
+  } from "../../lib/client/time-state";
+  import {
+    buildCurvaRows,
+    renderCurvas,
+    setCurvasTime,
+    type CurvaRow,
+  } from "../../lib/charts/curvas";
+  import { buildHeatmapRows, renderHeatmap, setHeatmapTime } from "../../lib/charts/heatmap";
+  import { disposeChart, type ECharts } from "../../lib/charts/echarts";
+  import type { Dataset, Seccion } from "../../lib/types";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+  const clave = document.querySelector<HTMLElement>("[data-clave]")?.dataset.clave ?? "";
+
+  let dataset: Dataset;
+  let secciones: Seccion[] = [];
+  let curvaRows: CurvaRow[] = [];
+  let visibles: CurvaRow[] = [];
+  let mostrarTodas = false;
+  let curvasChart: ECharts | null = null;
+  let heatChart: ECharts | null = null;
+  let view: "lineas" | "heatmap" | "tabla" = "lineas";
+
+  function setKpis(t: number) {
+    const c = conteosEn(dataset, secciones, t);
+    const final = t >= dataset.timestamps.length - 1;
+    const map: Record<string, number> = {
+      total: c.total,
+      con_cupos: c.con_cupos,
+      llenas: c.llenas,
+      sin_habilitar: c.sin_habilitar,
+    };
+    for (const [key, value] of Object.entries(map)) {
+      const el = document.querySelector<HTMLElement>(`[data-kpi="${key}"]`);
+      if (!el) continue;
+      el.textContent = String(value);
+      el.title = final ? "" : "Al momento del slider; valor final al cierre de la ventana";
+    }
+  }
+
+  function renderProfesores(order: "demanda" | "ocupacion" | "velocidad") {
+    const byProfe = new Map<
+      string,
+      {
+        nombre: string;
+        secciones: number;
+        llenas: number;
+        con_cupos: number;
+        cupos_totales: number;
+        ocupados_finales: number;
+        velocidad_sum: number;
+        velocidad_n: number;
+        min_minutos: number | null;
+      }
+    >();
+    for (const s of secciones) {
+      const nombre = s.profesor ?? "Sin profesor asignado";
+      let p = byProfe.get(nombre);
+      if (!p) {
+        p = {
+          nombre,
+          secciones: 0,
+          llenas: 0,
+          con_cupos: 0,
+          cupos_totales: 0,
+          ocupados_finales: 0,
+          velocidad_sum: 0,
+          velocidad_n: 0,
+          min_minutos: null,
+        };
+        byProfe.set(nombre, p);
+      }
+      p.secciones += 1;
+      if (s.estado_final === "llena") p.llenas += 1;
+      if (s.estado_final === "con_cupos") p.con_cupos += 1;
+      p.cupos_totales += s.cupos_final;
+      p.ocupados_finales += s.ocupados_final;
+      if (s.velocidad != null) {
+        p.velocidad_sum += s.velocidad;
+        p.velocidad_n += 1;
+      }
+      if (s.minutos_hasta_llenar != null && !s.llena_desde_inicio) {
+        p.min_minutos =
+          p.min_minutos == null
+            ? s.minutos_hasta_llenar
+            : Math.min(p.min_minutos, s.minutos_hasta_llenar);
+      }
+    }
+    const lista = [...byProfe.values()];
+    const ordenadores: Record<string, (a: (typeof lista)[0], b: (typeof lista)[0]) => number> = {
+      demanda: (a, b) => b.llenas - a.llenas || b.secciones - a.secciones,
+      ocupacion: (a, b) =>
+        b.ocupados_finales / Math.max(1, b.cupos_totales) -
+        a.ocupados_finales / Math.max(1, a.cupos_totales),
+      velocidad: (a, b) =>
+        (a.min_minutos ?? Number.POSITIVE_INFINITY) - (b.min_minutos ?? Number.POSITIVE_INFINITY),
+    };
+    lista.sort(ordenadores[order]);
+    const top = [...lista].sort(
+      (a, b) => b.llenas - a.llenas || (a.min_minutos ?? 1e9) - (b.min_minutos ?? 1e9),
+    )[0];
+
+    const root = $<HTMLElement>("[data-profesores]");
+    if (!root) return;
+    root.innerHTML = lista
+      .map((p) => {
+        const pct = p.cupos_totales > 0 ? (p.ocupados_finales / p.cupos_totales) * 100 : 0;
+        const vel = p.velocidad_n > 0 ? p.velocidad_sum / p.velocidad_n : null;
+        const badge =
+          p.con_cupos > 0
+            ? `<span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm whitespace-nowrap">Con cupos</span>`
+            : `<span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-mono text-mono-sm whitespace-nowrap">${p.min_minutos != null ? formatMinutos(p.min_minutos) : "—"}</span>`;
+        const esTop = p === top;
+        return `<article class="p-gutter-md rounded border ${esTop ? "border-light-primary dark:border-dark-primary" : "border-light-outline-variant dark:border-dark-outline-variant"} bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">${p.nombre}</span>
+            ${badge}
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.secciones} ${p.secciones === 1 ? "sección" : "secciones"} · ${formatPct(pct)} ocupación${vel != null ? ` · ${vel.toFixed(1)}/h` : ""}</p>
+          ${esTop ? `<span class="inline-flex self-start px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-sm">Mayor demanda</span>` : ""}
+        </article>`;
+      })
+      .join("");
+  }
+
+  function renderSeccionesTable() {
+    const ordenadas = [...secciones].sort((a, b) => {
+      const rank = (s: Seccion) =>
+        s.t_lleno_idx != null ? 0 : s.estado_final === "con_cupos" ? 1 : s.estado_final === "no_habilitada" ? 2 : 3;
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return (a.t_lleno_idx ?? 0) - (b.t_lleno_idx ?? 0);
+      return a.seccion.localeCompare(b.seccion);
+    });
+    const body = $<HTMLTableSectionElement>("[data-secciones-body]");
+    const count = $<HTMLElement>("[data-secciones-count]");
+    if (count) count.textContent = String(secciones.length);
+    if (!body) return;
+    body.innerHTML = ordenadas
+      .map((s) => {
+        const estado = etiquetaSeccion(s);
+        const llenado = s.llena_desde_inicio
+          ? `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant" title="Llena antes del inicio de la captura">antes del inicio</span>`
+          : s.t_lleno
+            ? `<span class="text-light-error dark:text-dark-error">${formatHora(s.t_lleno)}</span>`
+            : `<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">—</span>`;
+        return `<tr class="hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+          <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+            <a href="/seccion/${s.nrc}" class="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary hover:underline">${s.nrc} · ${s.seccion}</a>
+          </td>
+          <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">${s.profesor ?? "—"}</td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span title="${s.horario ?? ""}">${formatHorario(s.horario)}</span></td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">${s.disponibles_final} / ${s.cupos_final}</td>
+          <td class="px-gutter-md py-gutter-sm"><span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm ${estado.chip} font-body text-label-sm whitespace-nowrap">${estado.label}</span></td>
+          <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-right whitespace-nowrap">${llenado}</td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  function renderTablaCurvas() {
+    const headRow = $<HTMLTableRowElement>("[data-tabla-head]");
+    const body = $<HTMLTableSectionElement>("[data-tabla-body]");
+    if (!headRow || !body) return;
+    headRow.querySelectorAll("th:not(:first-child)").forEach((th) => th.remove());
+    headRow.insertAdjacentHTML(
+      "beforeend",
+      dataset.timestamps
+        .map(
+          (t) =>
+            `<th class="px-gutter-sm py-gutter-sm text-right font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">${formatHora(t)}</th>`,
+        )
+        .join(""),
+    );
+    body.innerHTML = visibles
+      .map((row) => {
+        const celdas = row.values
+          .map((v) => {
+            if (v == null)
+              return `<td class="px-gutter-sm py-gutter-sm text-right text-light-on-surface-variant dark:text-dark-on-surface-variant">—</td>`;
+            const color =
+              v >= 100
+                ? "text-light-error dark:text-dark-error"
+                : v >= 50
+                  ? "text-light-warning dark:text-dark-warning"
+                  : "text-light-secondary dark:text-dark-secondary";
+            return `<td class="px-gutter-sm py-gutter-sm text-right ${color}">${v.toFixed(0)}</td>`;
+          })
+          .join("");
+        return `<tr>
+          <td class="px-gutter-md py-gutter-sm text-left sticky left-0 bg-light-surface-container-lowest dark:bg-dark-surface-container-low whitespace-nowrap"><a href="/seccion/${row.seccion.nrc}" class="text-light-primary dark:text-dark-primary hover:underline">${row.seccion.seccion} · ${row.seccion.nrc}</a></td>
+          ${celdas}
+        </tr>`;
+      })
+      .join("");
+  }
+
+  function drawCurvas() {
+    const el = $<HTMLElement>("#chart-curvas");
+    if (!el) return;
+    disposeChart(curvasChart);
+    el.querySelector("[data-chart-placeholder]")?.remove();
+    curvasChart = renderCurvas(el, visibles, dataset, readPalette(), {
+      endLabels: true,
+      onSerieClick: (nrc) => {
+        window.location.href = `/seccion/${nrc}`;
+      },
+    });
+    setCurvasTime(curvasChart, currentIndex(), readPalette());
+  }
+
+  function drawHeatmap() {
+    const el = $<HTMLElement>("#chart-heatmap-materia");
+    if (!el) return;
+    disposeChart(heatChart);
+    const rows = buildHeatmapRows(secciones);
+    heatChart = renderHeatmap(el, rows, dataset, readPalette(), {
+      onCellClick: (nrc) => {
+        window.location.href = `/seccion/${nrc}`;
+      },
+    });
+    setHeatmapTime(heatChart, currentIndex());
+  }
+
+  function applyView(next: "lineas" | "heatmap" | "tabla") {
+    view = next;
+    for (const v of ["lineas", "heatmap", "tabla"] as const) {
+      document
+        .querySelectorAll<HTMLElement>(`[data-view="${v}"]`)
+        .forEach((el) => el.classList.toggle("hidden", v !== next));
+    }
+    if (next === "lineas" && !curvasChart) drawCurvas();
+    if (next === "heatmap") {
+      if (!heatChart) drawHeatmap();
+      else heatChart.resize();
+    }
+    if (next === "tabla") renderTablaCurvas();
+    if (next === "lineas") curvasChart?.resize();
+  }
+
+  function computeVisibles() {
+    if (secciones.length <= 20 || mostrarTodas) {
+      visibles = curvaRows;
+    } else {
+      // 12 primeras en llenarse + las que siguen abiertas.
+      const primeras = curvaRows.slice(0, 12);
+      const abiertas = curvaRows.filter((r) => r.seccion.estado_final === "con_cupos");
+      const set = new Map<string, CurvaRow>();
+      for (const r of [...primeras, ...abiertas]) set.set(r.seccion.nrc, r);
+      visibles = curvaRows.filter((r) => set.has(r.seccion.nrc));
+    }
+    const btn = $<HTMLButtonElement>("[data-toggle-todas]");
+    if (btn) {
+      const hidden = secciones.length - visibles.length;
+      btn.classList.toggle("hidden", secciones.length <= 20);
+      btn.textContent = mostrarTodas
+        ? "Mostrar solo las primeras y las abiertas"
+        : `Mostrar todas (${secciones.length}) · ocultas ${hidden}`;
+    }
+  }
+
+  async function main() {
+    const resumen = await loadResumen();
+    const materia = resumen.por_materia[clave];
+    if (!materia) {
+      $<HTMLElement>("[data-secciones-body]")!.innerHTML =
+        `<tr><td colspan="6" class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Materia no encontrada</td></tr>`;
+      return;
+    }
+
+    const creditos = $<HTMLElement>("[data-materia-creditos]");
+    if (creditos) creditos.textContent = `${materia.creditos} créditos`;
+
+    // Conteos provisionales desde resumen hasta que llegue el dataset.
+    const prov = $<HTMLElement>(`[data-kpi="total"]`);
+    if (prov) prov.textContent = String(materia.secciones_count);
+    const provCon = $<HTMLElement>(`[data-kpi="con_cupos"]`);
+    if (provCon) provCon.textContent = String(materia.habilitadas - materia.llenas);
+    const provLlenas = $<HTMLElement>(`[data-kpi="llenas"]`);
+    if (provLlenas) provLlenas.textContent = String(materia.llenas);
+    const provSin = $<HTMLElement>(`[data-kpi="sin_habilitar"]`);
+    if (provSin) provSin.textContent = String(materia.secciones_count - materia.habilitadas);
+
+    dataset = await loadDataset();
+    secciones = dataset.secciones.filter((s) => s.clave === clave);
+    curvaRows = buildCurvaRows(dataset, secciones);
+    computeVisibles();
+
+    setKpis(dataset.timestamps.length - 1);
+    renderSeccionesTable();
+    renderProfesores("demanda");
+    drawCurvas();
+
+    initTimeState(dataset.timestamps);
+    onTimeChange((idx) => {
+      setKpis(idx);
+      if (curvasChart && view === "lineas") setCurvasTime(curvasChart, idx, readPalette());
+      if (heatChart && view === "heatmap") setHeatmapTime(heatChart, idx);
+    });
+
+    document.querySelector("[data-tabs]")?.addEventListener("cuireg:tab", ((e: CustomEvent<string>) => {
+      const id = e.detail;
+      if (id === "lineas" || id === "heatmap" || id === "tabla") applyView(id);
+    }) as EventListener);
+
+    $<HTMLButtonElement>("[data-toggle-todas]")?.addEventListener("click", () => {
+      mostrarTodas = !mostrarTodas;
+      computeVisibles();
+      drawCurvas();
+      renderTablaCurvas();
+    });
+
+    $<HTMLSelectElement>("#prof-order")?.addEventListener("change", (e) => {
+      renderProfesores((e.target as HTMLSelectElement).value as "demanda" | "ocupacion" | "velocidad");
+    });
+
+    onPaletteChange(() => {
+      if (view === "lineas") drawCurvas();
+      if (heatChart) {
+        drawHeatmap();
+        heatChart.resize();
+      }
+    });
+  }
+
+  main().catch((err) => {
+    console.error(err);
+    const body = $<HTMLElement>("[data-secciones-body]");
+    if (body) {
+      body.innerHTML = `<tr><td colspan="6" class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No se pudieron cargar los datos de esta materia.</td></tr>`;
+    }
+  });
+</script>

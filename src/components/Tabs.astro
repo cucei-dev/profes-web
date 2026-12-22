@@ -1,6 +1,8 @@
 ---
+import Icon, { type IconName } from "./Icon.astro";
+
 interface Props {
-  items: { id: string; label: string }[];
+  items: { id: string; label: string; icon?: IconName }[];
   label: string;
   class?: string;
 }
@@ -20,12 +22,13 @@ const { items, label, class: className = "" } = Astro.props;
           data-tab-id={item.id}
           tabindex={i === 0 ? 0 : -1}
           class:list={[
-            "px-gutter-md py-gutter-xs rounded-sm font-body text-label-lg transition-colors duration-state-change",
+            "inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm font-body text-label-lg transition-colors duration-state-change",
             i === 0
               ? "bg-light-surface-container-lowest text-light-primary border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-primary dark:border-dark-outline-variant"
               : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface",
           ]}
         >
+          {item.icon && <Icon name={item.icon} class="w-4 h-4" />}
           {item.label}
         </button>
       ))
