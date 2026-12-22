@@ -149,6 +149,7 @@ const { clave } = Astro.params;
           </div>
           <Tabs
             label="Modo de visualización"
+            panelId="vista-panel"
             items={[
               { id: "lineas", label: "Líneas", icon: "chart-line" },
               { id: "heatmap", label: "Heatmap", icon: "grid" },
@@ -157,6 +158,7 @@ const { clave } = Astro.params;
           />
         </header>
 
+        <div id="vista-panel">
         <div data-view="lineas">
           <div
             id="chart-curvas"
@@ -211,6 +213,8 @@ const { clave } = Astro.params;
             >
             </tbody>
           </table>
+        </div>
+
         </div>
 
         <TimeSlider />
@@ -370,6 +374,7 @@ const { clave } = Astro.params;
     if (!root) return;
     root.innerHTML = lista
       .map((p) => {
+        const total = Math.max(1, p.secciones);
         const pct = p.cupos_totales > 0 ? (p.ocupados_finales / p.cupos_totales) * 100 : 0;
         const vel = p.velocidad_n > 0 ? p.velocidad_sum / p.velocidad_n : null;
         const badge =
@@ -377,12 +382,20 @@ const { clave } = Astro.params;
             ? `<span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm whitespace-nowrap">Con cupos</span>`
             : `<span class="px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-mono text-mono-sm whitespace-nowrap">${p.min_minutos != null ? formatMinutos(p.min_minutos) : "—"}</span>`;
         const esTop = p === top;
+        const wLlenas = (p.llenas / total) * 100;
+        const wCon = (p.con_cupos / total) * 100;
+        const wOtras = 100 - wLlenas - wCon;
         return `<article class="p-gutter-md rounded border ${esTop ? "border-light-primary dark:border-dark-primary" : "border-light-outline-variant dark:border-dark-outline-variant"} bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
           <div class="flex items-center justify-between gap-gutter-sm">
             <span class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">${p.nombre}</span>
             ${badge}
           </div>
           <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.secciones} ${p.secciones === 1 ? "sección" : "secciones"} · ${formatPct(pct)} ocupación${vel != null ? ` · ${vel.toFixed(1)}/h` : ""}</p>
+          <div class="flex h-1.5 rounded-full overflow-hidden bg-light-surface-container dark:bg-dark-surface-container" role="img" aria-label="${p.llenas} llenas, ${p.con_cupos} con cupos de ${p.secciones} secciones">
+            <span style="width:${wLlenas.toFixed(1)}%" class="bg-light-error dark:bg-dark-error"></span>
+            <span style="width:${wCon.toFixed(1)}%" class="bg-light-secondary dark:bg-dark-secondary"></span>
+            <span style="width:${wOtras.toFixed(1)}%" class="bg-light-surface-variant dark:bg-dark-surface-variant"></span>
+          </div>
           ${esTop ? `<span class="inline-flex self-start px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-primary dark:bg-dark-surface-container dark:text-dark-primary font-body text-label-sm">Mayor demanda</span>` : ""}
         </article>`;
       })

@@ -2,25 +2,68 @@
 import Layout from "../../layouts/Layout.astro";
 ---
 
-<Layout title="Acerca de los datos">
+<Layout
+  title="Acerca de los datos"
+  description="Qué monitorea CUCEI Registro, de dónde salen los datos, cómo leer las gráficas y cómo regenerarlos."
+>
   <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
     Acerca de los datos
   </h1>
-  <div
-    class="prose prose-sm max-w-2xl flex flex-col gap-gutter-lg font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
-  >
+
+  <div class="max-w-3xl flex flex-col gap-gutter-xl">
     <section class="flex flex-col gap-gutter-sm">
-      <h2 class="font-headline text-headline-md">Qué monitorea</h2>
-      <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        CUCEI Registro sigue las capturas del sistema de registro de materias:
-        cupos, lugares disponibles y secciones a lo largo de la ventana de
-        inscripción del CUCEI / Red Universitaria.
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Qué monitorea
+      </h2>
+      <p
+        class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      >
+        CUCEI Registro sigue las capturas del sistema de registro de materias del CUCEI / Red
+        Universitaria: cupos, lugares disponibles y estado de cada sección a lo largo de la
+        ventana de inscripción. La tarea que resuelve es simple: en segundos, saber
+        <strong class="text-light-on-surface dark:text-dark-on-surface"
+          >qué secciones se llenan primero</strong
+        >, qué profesores tienen más demanda y cómo va avanzando el llenado en el tiempo.
       </p>
     </section>
+
     <section class="flex flex-col gap-gutter-sm">
-      <h2 class="font-headline text-headline-md">Estados de una sección</h2>
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Fuente y frecuencia
+      </h2>
       <ul
-        class="flex flex-col gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-gutter-lg"
+        class="flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-gutter-lg"
+      >
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Fuente:</strong>{" "}
+          <code class="font-mono text-mono-sm">cupos.csv</code>, capturas del sistema de
+          registro (una fila por sección por captura).
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Frecuencia:</strong>{" "}
+          una captura cada 30 minutos durante la jornada de registro.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Ciclo capturado:</strong>{" "}
+          <span class="font-mono text-mono-sm" data-ciclo>—</span> · centro{" "}
+          <span class="font-mono text-mono-sm" data-centro>—</span>.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Ventana:</strong>{" "}
+          <span class="font-mono text-mono-sm" data-ventana>—</span> ·{" "}
+          <span class="font-mono text-mono-sm" data-capturas>—</span> capturas ·{" "}
+          <span class="font-mono text-mono-sm" data-secciones>—</span> secciones ·{" "}
+          <span class="font-mono text-mono-sm" data-materias>—</span> materias.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Estados de una sección
+      </h2>
+      <ul
+        class="flex flex-col gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-gutter-lg font-body text-body-md"
       >
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Con cupos</strong>: hay
@@ -32,30 +75,121 @@ import Layout from "../../layouts/Layout.astro";
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Sin habilitar</strong>:
-          la sección no tiene cupos asignados todavía (nunca se dibuja como 0% ocupado).
+          la sección no tiene cupos asignados todavía. <em>Nunca</em> se dibuja como "0%
+          ocupado": en gráficas y sparklines es un hueco gris o punteado.
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Cerrada</strong>: la
-          sección fue habilitada y después se le retiraron los cupos.
+          sección fue habilitada y después se le retiraron los cupos. No participa en rankings
+          de demanda.
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Llena desde inicio</strong>:
-          ya venía llena en la primera captura; no compite en "más rápidas".
+          ya venía llena en la primera captura. Se etiqueta como "antes del inicio de la
+          captura", no como "se llenó en 0 minutos", y no compite en "más rápidas".
         </li>
         <li>
           <strong class="text-light-on-surface dark:text-dark-on-surface">Habilitación tardía</strong>:
-          los cupos se asignaron durante la ventana capturada.
+          los cupos se asignaron durante la ventana capturada (la sección se vio sin habilitar
+          y después se abrió).
         </li>
       </ul>
     </section>
+
     <section class="flex flex-col gap-gutter-sm">
-      <h2 class="font-headline text-headline-md">Cómo regenerar los datos</h2>
-      <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Cómo leer las gráficas
+      </h2>
+      <ul
+        class="flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-gutter-lg"
+      >
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Histograma de llenados</strong> (dashboard): columnas por hora del día; las horas vacías se muestran en cero para leer
+          el perfil del día. Las secciones que ya venían llenas no aparecen aquí.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Heatmap secciones × tiempo</strong>:
+          cada celda es el % de ocupación de una sección en una captura. El valor neutro
+          <em>sin habilitar</em> es distinto del 0% ocupado. Las filas se ordenan por hora de
+          llenado: arriba, las que se saturaron primero.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Curvas de ocupación</strong> (detalle de materia): una línea por sección; el tramo anterior a la habilitación es un
+          hueco (sin dato), y las secciones de habilitación tardía van con trazo discontinuo.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Área de cupos disponibles</strong> (detalle de sección): disponibles en cada captura; los marcadores señalan la
+          habilitación, el llenado total y las bajas.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Sparklines</strong> (tarjetas de materia): ocupación promedio de las secciones habilitadas; una línea
+          punteada horizontal significa "sin habilitar", nunca 0%.
+        </li>
+        <li>
+          <strong class="text-light-on-surface dark:text-dark-on-surface">Slider de tiempo</strong>:
+          arrastrarlo reubica la marca vertical de las gráficas y recalcula los indicadores
+          "al momento T" (el valor final aparece entre paréntesis). El botón de play reproduce
+          las capturas.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Cómo se regeneran los datos
+      </h2>
+      <p
+        class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      >
         Los archivos <code class="font-mono text-mono-sm">public/data/dataset.json</code> y
-        <code class="font-mono text-mono-sm">public/data/resumen.json</code> se generan desde
-        <code class="font-mono text-mono-sm">tools/normalizar_cupos.py</code>. Reemplazar los JSON
-        actualiza todo el contenido de este sitio sin tocar código.
+        <code class="font-mono text-mono-sm">public/data/resumen.json</code> se generan desde el
+        CSV de capturas con la herramienta
+        <code class="font-mono text-mono-sm">tools/normalizar_cupos.py</code> (solo librería
+        estándar de Python):
+      </p>
+      <pre
+        class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface overflow-x-auto"
+      ><code>python3 tools/normalizar_cupos.py</code></pre>
+      <p
+        class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      >
+        La salida es determinista (dos corridas sobre el mismo CSV producen los mismos bytes) y
+        sale con código ≠ 0 si el CSV tiene columnas faltantes, filas duplicadas o enteros
+        inválidos. Al regenerar los JSON y redesplegar, todo el contenido del sitio se actualiza
+        sin tocar código: KPIs, rankings, curvas, heatmap y textos derivados.
       </p>
     </section>
   </div>
 </Layout>
+
+<script>
+  import { loadDataset, loadResumen } from "../../lib/data";
+  import { formatFecha, formatHora, formatInt } from "../../lib/format";
+
+  loadResumen()
+    .then((r) => {
+      const set = (sel: string, text: string) => {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (el) el.textContent = text;
+      };
+      set("[data-capturas]", formatInt(r.meta.timestamps_count));
+      set("[data-secciones]", formatInt(r.meta.secciones_count));
+      set("[data-materias]", formatInt(r.meta.materias_count));
+      set(
+        "[data-ventana]",
+        `${formatFecha(r.meta.primera_captura)} de ${formatHora(r.meta.primera_captura)} a ${formatHora(r.meta.ultima_captura)}`,
+      );
+    })
+    .catch(() => {});
+
+  loadDataset()
+    .then((d) => {
+      const set = (sel: string, text: string) => {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (el) el.textContent = text;
+      };
+      set("[data-ciclo]", d.meta.ciclos.join(" · "));
+      set("[data-centro]", d.meta.centros.join(" · "));
+    })
+    .catch(() => {});
+</script>

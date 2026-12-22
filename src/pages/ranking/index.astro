@@ -26,6 +26,7 @@ import Icon from "../../components/Icon.astro";
   <div class="flex flex-wrap items-center justify-between gap-gutter-md">
     <Tabs
       label="Categorías de ranking"
+      panelId="ranking-panel"
       items={[
         { id: "primera", label: "Se llenan primero" },
         { id: "rapida", label: "Más rápidas" },
@@ -49,6 +50,7 @@ import Icon from "../../components/Icon.astro";
   </div>
 
   <!-- Tabla densa ordenable -->
+  <div id="ranking-panel">
   <div
     class="hidden md:block w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low overflow-x-auto"
   >
@@ -78,6 +80,7 @@ import Icon from "../../components/Icon.astro";
     class="md:hidden hidden p-gutter-xl rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center"
   >
   </p>
+  </div>
 
   <p
     data-ranking-status
@@ -227,21 +230,28 @@ import Icon from "../../components/Icon.astro";
           const selected = sortKey === c.key;
           const arrow = selected ? (sortDir === "asc" ? " ↑" : " ↓") : "";
           return `<th scope="col" aria-sort="${selected ? (sortDir === "asc" ? "ascending" : "descending") : "none"}"
-            data-sort-key="${c.key}"
-            class="px-gutter-md py-gutter-sm font-body text-label-sm ${c.align === "right" ? "text-right" : "text-left"} ${selected ? "text-light-primary dark:text-dark-primary cursor-pointer select-none" : "text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer select-none hover:text-light-on-surface dark:hover:text-dark-on-surface"}">
-            ${c.label}${arrow}
+            class="px-gutter-md py-gutter-sm ${c.align === "right" ? "text-right" : "text-left"}">
+            <button type="button" data-sort-key="${c.key}"
+              class="inline-flex items-center gap-gutter-xs font-body text-label-sm ${c.align === "right" ? "flex-row-reverse" : ""} ${selected ? "text-light-primary dark:text-dark-primary" : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"} cursor-pointer select-none">
+              ${c.label}${arrow}
+            </button>
           </th>`;
         })
         .join("");
-      head.querySelectorAll<HTMLTableCellElement>("[data-sort-key]").forEach((th) => {
-        th.addEventListener("click", () => {
-          const key = th.dataset.sortKey as SortKey;
+      head.querySelectorAll<HTMLButtonElement>("[data-sort-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.sortKey as SortKey;
           if (sortKey === key) sortDir = sortDir === "asc" ? "desc" : "asc";
           else {
             sortKey = key;
             sortDir = "asc";
           }
           render();
+          // Conservar el foco tras re-renderizar la cabecera.
+          const nuevo = head.querySelector<HTMLButtonElement>(
+            `[data-sort-key="${key}"]`,
+          );
+          nuevo?.focus();
         });
       });
     }

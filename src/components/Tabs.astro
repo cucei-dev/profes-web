@@ -4,9 +4,11 @@ import Icon, { type IconName } from "./Icon.astro";
 interface Props {
   items: { id: string; label: string; icon?: IconName }[];
   label: string;
+  /** Id del panel que controlan los tabs (opcional). */
+  panelId?: string;
   class?: string;
 }
-const { items, label, class: className = "" } = Astro.props;
+const { items, label, panelId, class: className = "" } = Astro.props;
 ---
 
 <div data-tabs class={`inline-flex flex-wrap p-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low gap-gutter-xs ${className}`}>
@@ -17,7 +19,7 @@ const { items, label, class: className = "" } = Astro.props;
           type="button"
           role="tab"
           id={`tab-${item.id}`}
-          aria-controls={`panel-${item.id}`}
+          aria-controls={panelId}
           aria-selected={i === 0 ? "true" : "false"}
           data-tab-id={item.id}
           tabindex={i === 0 ? 0 : -1}
