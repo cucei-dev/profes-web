@@ -10,7 +10,7 @@ import tailwindcss from "@tailwindcss/vite";
 //   SITE_URL=https://profesores-cucei.udg.mx pnpm build
 // El default es el hostname típico de Cloudflare Pages; canonicals, Open Graph,
 // JSON-LD, robots.txt y sitemap toman de aquí la URL base.
-const SITE_URL = process.env.SITE_URL ?? "https://profesores-cucei.pages.dev";
+const SITE_URL = process.env.SITE_URL ?? "https://profes.cucei.dev";
 
 // lastmod del sitemap: la última captura del dataset (public/data/resumen.json).
 const resumen = JSON.parse(
