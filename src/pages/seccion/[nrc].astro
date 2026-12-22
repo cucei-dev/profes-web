@@ -1,0 +1,452 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import Layout from "../../layouts/Layout.astro";
+import Icon from "../../components/Icon.astro";
+import TimeSlider from "../../components/TimeSlider.astro";
+import { formatHorario } from "../../lib/format";
+
+export async function getStaticPaths() {
+  const file = path.join(process.cwd(), "public", "data", "dataset.json");
+  const dataset = JSON.parse(fs.readFileSync(file, "utf8")) as {
+    secciones: Array<{
+      nrc: string;
+      clave: string;
+      materia: string;
+      seccion: string;
+      creditos: number;
+      profesor: string | null;
+      horario: string | null;
+      periodo: string | null;
+    }>;
+  };
+  return dataset.secciones.map((s) => ({
+    params: { nrc: s.nrc },
+    props: {
+      materia: s.materia,
+      clave: s.clave,
+      seccion: s.seccion,
+      profesor: s.profesor ?? "Sin profesor asignado",
+      horario: s.horario,
+      periodo: s.periodo,
+      creditos: s.creditos,
+    },
+  }));
+}
+
+interface Props {
+  materia: string;
+  clave: string;
+  seccion: string;
+  profesor: string;
+  horario: string | null;
+  periodo: string | null;
+  creditos: number;
+}
+const { materia, clave, seccion, profesor, horario, periodo, creditos } = Astro.props;
+const { nrc } = Astro.params;
+---
+
+<Layout
+  title={`Sección ${seccion} · ${materia}`}
+  description={`Cupos, ocupación y demanda de la sección ${seccion} (NRC ${nrc}) de ${materia}.`}
+>
+  <!-- Breadcrumb -->
+  <nav
+    aria-label="Breadcrumb"
+    data-nrc={nrc}
+    class="flex flex-wrap items-center gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+  >
+    <a href="/materias" class="hover:text-light-primary dark:hover:text-dark-primary">Materias</a>
+    <Icon name="chevron-right" class="w-3.5 h-3.5" />
+    <a
+      href={`/materias/${clave}`}
+      class="hover:text-light-primary dark:hover:text-dark-primary">{materia} ({clave})</a
+    >
+    <Icon name="chevron-right" class="w-3.5 h-3.5" />
+    <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
+      >Sección {seccion} (NRC {nrc})</span
+    >
+  </nav>
+
+  <!-- Encabezado + Chips de estado -->
+  <section
+    class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-wrap items-start justify-between gap-gutter-lg"
+  >
+    <div class="flex flex-col gap-gutter-sm">
+      <div class="flex flex-wrap items-center gap-gutter-md">
+        <span class="font-mono text-mono-md text-light-primary dark:text-dark-primary"
+          >NRC {nrc}</span
+        >
+        <span
+          class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface dark:bg-dark-surface-container dark:text-dark-on-surface font-mono text-mono-sm"
+          >Sección {seccion}</span
+        >
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          >{creditos} créditos · {materia} · {periodo ?? ""}</span
+        >
+      </div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+        {profesor}
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Horario: <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface"
+          >{formatHorario(horario)}</span
+        >
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-gutter-sm" data-chips></div>
+  </section>
+
+  <!-- Timeline: Gráfica de área de cupos disponibles -->
+  <section
+    class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-lg"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Evolución de cupos disponibles
+        </h2>
+        <p
+          class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          data-timeline-subtitle
+        >
+          Cargando serie temporal…
+        </p>
+      </div>
+      <div
+        class="flex flex-wrap items-center gap-gutter-md font-mono text-mono-sm"
+        data-timeline-legend
+      >
+      </div>
+    </header>
+
+    <div
+      id="chart-timeline"
+      class="w-full h-56"
+      role="img"
+      aria-label="Área de cupos disponibles en el tiempo"
+    >
+      <p
+        class="flex items-center justify-center h-full font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+        data-timeline-placeholder
+      >
+        Cargando serie temporal…
+      </p>
+    </div>
+
+    <TimeSlider />
+    <p
+      class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      data-momento
+    >
+    </p>
+  </section>
+
+  <!-- Métricas + Secciones hermanas -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+    <section
+      class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
+    >
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Métricas de la sección
+      </h2>
+      <dl class="grid grid-cols-2 gap-gutter-lg" data-metricas>
+        <div>
+          <dt
+            class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          >
+            Minutos hasta llenar
+          </dt>
+          <dd
+            class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+            data-metrica="minutos"
+          >
+            —
+          </dd>
+        </div>
+        <div>
+          <dt
+            class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          >
+            Velocidad de llenado
+          </dt>
+          <dd
+            class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+            data-metrica="velocidad"
+            title="Ocupados por hora desde la habilitación"
+          >
+            —
+          </dd>
+        </div>
+        <div>
+          <dt
+            class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          >
+            Ocupación final
+          </dt>
+          <dd
+            class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+            data-metrica="ocupacion"
+          >
+            —
+          </dd>
+        </div>
+        <div>
+          <dt
+            class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          >
+            Capacidad total
+          </dt>
+          <dd
+            class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface"
+            data-metrica="capacidad"
+          >
+            —
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="p-gutter-xl rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low flex flex-col gap-gutter-md"
+    >
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Secciones hermanas (<span data-hermanas-titulo>{materia}</span>)
+      </h2>
+      <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant" data-hermanas>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { loadDataset } from "../../lib/data";
+  import { formatHora, formatDuracion, formatPct, formatHorario } from "../../lib/format";
+  import { ESTADOS, etiquetaSeccion } from "../../lib/states";
+  import {
+    disponibilidad,
+    eventosBaja,
+    renderTimeline,
+    setTimelineTime,
+  } from "../../lib/charts/timeline";
+  import { onPaletteChange, readPalette } from "../../lib/client/palette";
+  import { initTimeState, currentIndex, onTimeChange } from "../../lib/client/time-state";
+  import { disposeChart, type ECharts } from "../../lib/charts/echarts";
+  import type { Dataset, Seccion } from "../../lib/types";
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+  const nrc = document.querySelector<HTMLElement>("[data-nrc]")?.dataset.nrc ?? "";
+
+  let chart: ECharts | null = null;
+  let seccion: Seccion | null = null;
+  let dataset: Dataset | null = null;
+
+  function renderChips(s: Seccion, totalBajas: number) {
+    const root = $<HTMLElement>("[data-chips]");
+    if (!root) return;
+    const estado = etiquetaSeccion(s);
+    const chips = [
+      `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm ${estado.chip} font-body text-label-sm">${estado.label}</span>`,
+    ];
+    if (s.habilitacion_tardia) {
+      chips.push(
+        `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm ${ESTADOS.habilitacion_tardia.chip} font-body text-label-sm">${ESTADOS.habilitacion_tardia.label}</span>`,
+      );
+    }
+    if (s.hubo_bajas) {
+      chips.push(
+        `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant font-body text-label-sm">Hubo ${totalBajas} ${totalBajas === 1 ? "baja" : "bajas"}</span>`,
+      );
+    }
+    root.innerHTML = chips.join("");
+  }
+
+  function renderSubtitle(s: Seccion, serie: { cupos: (number | null)[] }) {
+    const el = $<HTMLElement>("[data-timeline-subtitle]");
+    if (!el) return;
+    const capacidad = Math.max(0, ...serie.cupos.filter((c): c is number => c != null));
+    const partes = [`Capacidad: ${capacidad} lugares`];
+    if (s.habilitada_desde == null) {
+      partes.push("Sin habilitar durante toda la ventana");
+    } else if (s.llena_desde_inicio) {
+      partes.push("Ya venía llena antes de la primera captura");
+    } else {
+      partes.push(`Habilitada desde ${formatHora(s.habilitada_desde)}`);
+      if (s.t_lleno) {
+        partes.push(
+          `Llena a las ${formatHora(s.t_lleno)} (${formatDuracion(s.minutos_hasta_llenar)})`,
+        );
+      } else {
+        partes.push("Sigue con cupos al cierre");
+      }
+    }
+    el.textContent = partes.join(" · ");
+  }
+
+  function renderLegend(s: Seccion) {
+    const el = $<HTMLElement>("[data-timeline-legend]");
+    if (!el) return;
+    const partes: string[] = [];
+    if (s.habilitada_desde) {
+      partes.push(
+        `<span class="text-light-secondary dark:text-dark-secondary">● Habilitación (${formatHora(s.habilitada_desde)})</span>`,
+      );
+    }
+    if (s.t_lleno && !s.llena_desde_inicio) {
+      partes.push(
+        `<span class="text-light-error dark:text-dark-error">● Llenado total (${formatHora(s.t_lleno)})</span>`,
+      );
+    }
+    if (s.hubo_bajas) {
+      partes.push(`<span class="text-light-warning dark:text-dark-warning">● Bajas</span>`);
+    }
+    el.innerHTML = partes.join("");
+  }
+
+  function renderMetricas(s: Seccion) {
+    const set = (key: string, text: string, tone = "") => {
+      const el = document.querySelector<HTMLElement>(`[data-metrica="${key}"]`);
+      if (!el) return;
+      el.textContent = text;
+      el.className = `font-mono text-mono-lg tabular-nums ${tone}`;
+    };
+    const minutos = s.llena_desde_inicio
+      ? "antes del inicio"
+      : s.minutos_hasta_llenar != null
+        ? formatDuracion(s.minutos_hasta_llenar)
+        : "—";
+    set(
+      "minutos",
+      minutos,
+      s.t_lleno && !s.llena_desde_inicio
+        ? "text-light-error dark:text-dark-error"
+        : "text-light-on-surface dark:text-dark-on-surface",
+    );
+    set(
+      "velocidad",
+      s.velocidad != null ? `${s.velocidad.toFixed(2)} cupos/h` : "—",
+      "text-light-on-surface dark:text-dark-on-surface",
+    );
+    set(
+      "ocupacion",
+      formatPct(s.pct_ocupado_final),
+      "text-light-on-surface dark:text-dark-on-surface",
+    );
+    set("capacidad", `${s.cupos_final} lugares`, "text-light-on-surface dark:text-dark-on-surface");
+  }
+
+  function badgeHermana(s: Seccion): { text: string; className: string } {
+    if (s.llena_desde_inicio) {
+      return {
+        text: "antes del inicio",
+        className: ESTADOS.llena_desde_inicio.chip,
+      };
+    }
+    if (s.estado_final === "llena") {
+      return {
+        text: formatHora(s.t_lleno),
+        className: "bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container",
+      };
+    }
+    if (s.estado_final === "cerrada") {
+      return { text: "cerrada", className: ESTADOS.cerrada.chip };
+    }
+    if (s.estado_final === "no_habilitada") {
+      return { text: "sin habilitar", className: ESTADOS.no_habilitada.chip };
+    }
+    if (s.habilitacion_tardia) {
+      return {
+        text: "Hab. tardía",
+        className: ESTADOS.habilitacion_tardia.chip,
+      };
+    }
+    return {
+      text: `${s.disponibles_final} / ${s.cupos_final}`,
+      className:
+        "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container",
+    };
+  }
+
+  function renderHermanas(actual: Seccion, hermanas: Seccion[]) {
+    const root = $<HTMLElement>("[data-hermanas]");
+    if (!root) return;
+    const ordenadas = [...hermanas].sort((a, b) => {
+      const ra = a.t_lleno_idx ?? Number.POSITIVE_INFINITY;
+      const rb = b.t_lleno_idx ?? Number.POSITIVE_INFINITY;
+      return ra - rb || a.seccion.localeCompare(b.seccion);
+    });
+    root.innerHTML = ordenadas
+      .map((s) => {
+        const badge = badgeHermana(s);
+        const esActual = s.nrc === actual.nrc;
+        return `<div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <div>
+            <a href="/seccion/${s.nrc}" class="font-mono text-mono-sm ${esActual ? "text-light-on-surface dark:text-dark-on-surface font-semibold" : "text-light-primary dark:text-dark-primary hover:underline"}">${s.seccion} · ${s.profesor ?? "—"}${esActual ? " (esta sección)" : ""}</a>
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block truncate max-w-[220px]" title="${s.horario ?? ""}">${formatHorario(s.horario)}</span>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm ${badge.className} font-mono text-mono-sm whitespace-nowrap">${badge.text}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function draw() {
+    const el = $<HTMLElement>("#chart-timeline");
+    if (!el || !dataset || !seccion) return;
+    disposeChart(chart);
+    el.querySelector("[data-timeline-placeholder]")?.remove();
+    const serie = dataset.series[seccion.nrc];
+    chart = renderTimeline(el, seccion, serie, dataset.timestamps, readPalette());
+    setTimelineTime(chart, currentIndex(), readPalette());
+    if (disponibilidad(serie).every((v) => v == null)) {
+      el.insertAdjacentHTML(
+        "beforeend",
+        `<p class="flex items-center justify-center h-full font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sección sin habilitar: sin cupos asignados durante la ventana</p>`,
+      );
+    }
+  }
+
+  async function main() {
+    dataset = await loadDataset();
+    seccion = dataset.secciones.find((s) => s.nrc === nrc) ?? null;
+    const subtitulo = $<HTMLElement>("[data-timeline-subtitle]");
+    if (!dataset || !seccion) {
+      if (subtitulo) subtitulo.textContent = "Sección no encontrada.";
+      return;
+    }
+    const serie = dataset.series[seccion.nrc];
+    const bajas = eventosBaja(serie);
+    const totalBajas = bajas.reduce((acc, b) => acc + b.cantidad, 0);
+
+    renderChips(seccion, totalBajas);
+    renderSubtitle(seccion, serie);
+    renderLegend(seccion);
+    renderMetricas(seccion);
+    const hermanas = dataset.secciones.filter((s) => s.clave === seccion!.clave);
+    renderHermanas(seccion, hermanas);
+    draw();
+
+    initTimeState(dataset.timestamps);
+    onTimeChange((idx) => {
+      if (chart && dataset && seccion) setTimelineTime(chart, idx, readPalette());
+      const momento = $<HTMLElement>("[data-momento]");
+      if (momento && dataset && serie) {
+        const cupos = serie.cupos[idx];
+        const disp = serie.disponibles[idx];
+        momento.textContent =
+          cupos == null || cupos <= 0 || disp == null
+            ? `Captura #${idx + 1} · sin habilitar`
+            : `Captura #${idx + 1} · ${disp} disponibles de ${cupos} · ${cupos - disp} ocupados`;
+      }
+    });
+
+    onPaletteChange(() => draw());
+  }
+
+  main().catch((err) => {
+    console.error(err);
+    const subtitulo = $<HTMLElement>("[data-timeline-subtitle]");
+    if (subtitulo) subtitulo.textContent = "No se pudieron cargar los datos de esta sección.";
+  });
+</script>
